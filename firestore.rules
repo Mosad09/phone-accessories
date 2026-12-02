@@ -2,6 +2,60 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: products/{productId}
+    //   - Storefront product catalog. Publicly readable; admin-only writes.
+    //
+    // Collection: settings/{docId}
+    //   - Storefront CMS settings & offers (e.g., settings/storefront).
+    //   - Publicly readable; admin-only writes.
+    //
+    // Collection: users/{userId}
+    //   - Fields (all optional on partial merges):
+    //     - name: string (<= 120)
+    //     - email: string (<= 160)
+    //     - phone: string (<= 40)
+    //     - address: string (<= 500) OR map { governorate, city, detail } (size <= 10)
+    //     - role: string (admin-managed only; blocked on client create, immutable on client update)
+    //     - createdAt: timestamp | string | serialized timestamp map
+    //     - updatedAt: timestamp | string
+    //
+    // Collection: reviews/{reviewId}
+    //   - Required: productId (1..120), userId (== auth.uid), userName (1..120),
+    //               rating (number 1..5), comment (1..1500), createdAt (timestamp)
+    //   - Optional: userPhoto (string <= 500)
+    //
+    // Collection: subscribers/{subscriberId}
+    //   - Required: email (valid email 5..160), subscribedAt (timestamp)
+    //   - Optional: source (string <= 40)
+    //
+    // Collection: orders/{orderId}
+    //   - Required: customerName (2..120), phone (6..40), address (3..500),
+    //               items (list 1..50), totalPrice (number 0..1000000),
+    //               status ("pending" on create), createdAt (timestamp), updatedAt (timestamp)
+    //   - Optional: orderId (<= 40), email (<= 160), notes (<= 1000), couponCode (<= 40),
+    //               couponDiscount (0..1000000), shippingFee (0..50000), paymentMethod (<= 80),
+    //               userId (null | auth.uid), language ("en" | "ar"), trackingNumber (<= 40),
+    //               timeline (list <= 12), statusHistory (list <= 20)
+    //
+    // Collection: notifications/{notificationId}
+    //   - Required: type ("new_order" | "status_changed"), status ("pending" | "cancelled"),
+    //               orderId (<= 120), title (1..140), message (1..300), read (false on create),
+    //               email (valid email), createdAt (timestamp)
+    //   - Optional: orderLabel (<= 60), trackingNumber (<= 40), userId (null | auth.uid)
+    //
+    // Collection: mail/{mailId}
+    //   - Required: to (valid email), message (map { subject: 1..200, html: 1..60000 }),
+    //               orderId (<= 120), status ("pending" | "cancelled"), createdAt (timestamp)
+    //   - Optional: trackingNumber (<= 40)
+    //
+    // ===============================================================
+
+    // ===================== HELPER FUNCTIONS =====================
+
     function isSignedIn() {
       return request.auth != null;
     }
@@ -11,6 +65,172 @@ service cloud.firestore {
         exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == "admin";
     }
+
+    function isValidEmail(val) {
+      return val is string &&
+        val.size() >= 5 &&
+        val.size() <= 160 &&
+        val.matches("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$");
+    }
+
+    function isEmailOwner(emailField) {
+      return isSignedIn() &&
+        request.auth.token.email_verified == true &&
+        emailField is string &&
+        emailField == request.auth.token.email;
+    }
+
+    function validString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function validOptionalString(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function validOptionalNumber(data, field, minVal, maxVal) {
+      return !(field in data) || (data[field] is number && data[field] >= minVal && data[field] <= maxVal);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    // ===================== DOMAIN VALIDATORS =====================
+
+    function isValidUserAddress(addr) {
+      return (addr is string && addr.size() <= 500) ||
+        (addr is map &&
+         addr.size() <= 10 &&
+         addr.keys().hasOnly(["governorate", "city", "detail"]) &&
+         validOptionalString(addr, "governorate", 120) &&
+         validOptionalString(addr, "city", 120) &&
+         validOptionalString(addr, "detail", 500));
+    }
+
+    function isValidUserTimestampField(val) {
+      return val is timestamp ||
+        validString(val, 1, 64) ||
+        (val is map &&
+         val.size() <= 5 &&
+         val.keys().hasOnly(["type", "seconds", "nanoseconds"]) &&
+         validOptionalString(val, "type", 20) &&
+         (!("seconds" in val) || val.seconds is number) &&
+         (!("nanoseconds" in val) || val.nanoseconds is number));
+    }
+
+    function isValidUserProfile(data) {
+      return validOptionalString(data, "name", 120) &&
+        validOptionalString(data, "email", 160) &&
+        validOptionalString(data, "phone", 40) &&
+        (!("address" in data) || isValidUserAddress(data.address)) &&
+        (!("createdAt" in data) || isValidUserTimestampField(data.createdAt)) &&
+        (!("updatedAt" in data) || data.updatedAt is timestamp || validString(data.updatedAt, 1, 64));
+    }
+
+    function isValidReview(data) {
+      return data.keys().hasAll(["productId", "userId", "userName", "rating", "comment", "createdAt"]) &&
+        data.keys().hasOnly(["productId", "userId", "userName", "userPhoto", "rating", "comment", "createdAt"]) &&
+        validString(data.productId, 1, 120) &&
+        validString(data.userId, 1, 128) &&
+        validString(data.userName, 1, 120) &&
+        validOptionalString(data, "userPhoto", 500) &&
+        data.rating is number && data.rating >= 1 && data.rating <= 5 &&
+        validString(data.comment, 1, 1500) &&
+        (data.createdAt is timestamp || validString(data.createdAt, 1, 64));
+    }
+
+    function isValidSubscriber(data) {
+      return data.keys().hasAll(["email", "subscribedAt"]) &&
+        data.keys().hasOnly(["email", "subscribedAt", "source"]) &&
+        isValidEmail(data.email) &&
+        data.subscribedAt is timestamp &&
+        validOptionalString(data, "source", 40);
+    }
+
+    function isValidOrderCreate(data) {
+      return data.keys().hasAll([
+          "customerName", "phone", "address", "items",
+          "totalPrice", "status", "createdAt", "updatedAt"
+        ]) &&
+        data.keys().hasOnly([
+          "orderId", "customerName", "phone", "email", "address", "notes",
+          "couponCode", "couponDiscount", "shippingFee", "items", "totalPrice",
+          "status", "paymentMethod", "userId", "language", "trackingNumber",
+          "timeline", "statusHistory", "createdAt", "updatedAt"
+        ]) &&
+        data.status == "pending" &&
+        (!("userId" in data) || data.userId == null || (isSignedIn() && data.userId == request.auth.uid)) &&
+        data.items is list && data.items.size() >= 1 && data.items.size() <= 50 &&
+        data.totalPrice is number && data.totalPrice >= 0 && data.totalPrice <= 1000000 &&
+        validOptionalNumber(data, "couponDiscount", 0, 1000000) &&
+        validOptionalNumber(data, "shippingFee", 0, 50000) &&
+        validString(data.customerName, 2, 120) &&
+        validString(data.phone, 6, 40) &&
+        validString(data.address, 3, 500) &&
+        validOptionalString(data, "email", 160) &&
+        validOptionalString(data, "notes", 1000) &&
+        validOptionalString(data, "couponCode", 40) &&
+        validOptionalString(data, "paymentMethod", 80) &&
+        validOptionalString(data, "orderId", 40) &&
+        validOptionalString(data, "trackingNumber", 40) &&
+        (!("language" in data) || data.language in ["en", "ar"]) &&
+        (!("timeline" in data) || (data.timeline is list && data.timeline.size() <= 12)) &&
+        (!("statusHistory" in data) || (data.statusHistory is list && data.statusHistory.size() <= 20)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidOrderCustomerCancel() {
+      return isSignedIn() &&
+        (resource.data.get("userId", null) == request.auth.uid || isEmailOwner(resource.data.get("email", ""))) &&
+        resource.data.status == "pending" &&
+        request.resource.data.status == "cancelled" &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          "status", "timeline", "statusHistory", "updatedAt"
+        ]) &&
+        request.resource.data.timeline is list && request.resource.data.timeline.size() <= 12 &&
+        request.resource.data.statusHistory is list && request.resource.data.statusHistory.size() <= 20 &&
+        request.resource.data.updatedAt is timestamp;
+    }
+
+    function isValidOrderNotification(data) {
+      return data.keys().hasAll([
+          "type", "status", "orderId", "title", "message", "read", "email", "createdAt"
+        ]) &&
+        data.keys().hasOnly([
+          "type", "status", "orderId", "orderLabel", "trackingNumber",
+          "title", "message", "read", "email", "userId", "createdAt"
+        ]) &&
+        data.read == false &&
+        data.type in ["new_order", "status_changed"] &&
+        data.status in ["pending", "cancelled"] &&
+        isValidEmail(data.email) &&
+        (!("userId" in data) || data.userId == null || (isSignedIn() && data.userId == request.auth.uid)) &&
+        data.orderId is string && data.orderId.size() <= 120 &&
+        validOptionalString(data, "orderLabel", 60) &&
+        validOptionalString(data, "trackingNumber", 40) &&
+        validString(data.title, 1, 140) &&
+        validString(data.message, 1, 300) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidMailItem(data) {
+      return data.keys().hasAll(["to", "message", "orderId", "status", "createdAt"]) &&
+        data.keys().hasOnly(["to", "message", "orderId", "trackingNumber", "status", "createdAt"]) &&
+        isValidEmail(data.to) &&
+        data.status in ["pending", "cancelled"] &&
+        data.orderId is string && data.orderId.size() <= 120 &&
+        validOptionalString(data, "trackingNumber", 40) &&
+        data.message is map &&
+        data.message.keys().hasAll(["subject", "html"]) &&
+        data.message.keys().hasOnly(["subject", "html"]) &&
+        validString(data.message.subject, 1, 200) &&
+        validString(data.message.html, 1, 60000) &&
+        data.createdAt is timestamp;
+    }
+
+    // ===================== COLLECTION RULES =====================
 
     // Products: anyone can browse; only admins can create/update/delete
     match /products/{productId} {
@@ -27,71 +247,110 @@ service cloud.firestore {
     // Customer Reviews: anyone can read; signed-in users manage their own; admins manage all
     match /reviews/{reviewId} {
       allow read: if true;
-      allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
-      allow update, delete: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
+      allow create: if isSignedIn() &&
+        request.resource.data.userId == request.auth.uid &&
+        request.resource.data.createdAt is timestamp &&
+        isValidReview(request.resource.data);
+      allow update: if isAdmin() || (
+        isSignedIn() &&
+        resource.data.userId == request.auth.uid &&
+        request.resource.data.userId == resource.data.userId &&
+        request.resource.data.productId == resource.data.productId &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          "rating", "comment", "userName", "userPhoto"
+        ]) &&
+        isValidReview(request.resource.data)
+      );
+      allow delete: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
     }
 
-    // Newsletter Subscribers: anyone can subscribe; only admins can read/delete list
+    // Newsletter Subscribers: anyone can subscribe/update subscription; only admins can read/delete
     match /subscribers/{subscriberId} {
-      allow create, update: if request.resource.data.email is string && request.resource.data.email.size() > 3;
+      allow create, update: if isValidSubscriber(request.resource.data);
       allow read, delete: if isAdmin();
     }
 
-    // User Profiles: users read/update their own doc (without changing role); admins manage all
+    // User Profiles: users read/create/update their own doc (without setting/changing role); admins manage all
     match /users/{userId} {
-      allow read: if isSignedIn() && (
+      allow get: if isSignedIn() && (
         request.auth.uid == userId ||
-        resource.data.email == request.auth.token.email ||
+        isEmailOwner(resource.data.get("email", "")) ||
         isAdmin()
       );
-      allow create: if isSignedIn() && request.auth.uid == userId &&
-        !("role" in request.resource.data);
+      allow list: if isSignedIn() && (
+        request.auth.uid == userId ||
+        (request.auth.token.email_verified == true && resource.data.email == request.auth.token.email) ||
+        isAdmin()
+      );
+      allow create: if isSignedIn() &&
+        request.auth.uid == userId &&
+        !("role" in request.resource.data) &&
+        hasOnlyAllowedFields(["name", "email", "phone", "address", "createdAt", "updatedAt"]) &&
+        isValidUserProfile(request.resource.data);
       allow update: if isAdmin() || (
-        isSignedIn() && request.auth.uid == userId &&
-        request.resource.data.get("role", null) == resource.data.get("role", null)
+        isSignedIn() &&
+        request.auth.uid == userId &&
+        request.resource.data.get("role", null) == resource.data.get("role", null) &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          "name", "email", "phone", "address", "createdAt", "updatedAt"
+        ]) &&
+        isValidUserProfile(request.resource.data)
       );
       allow delete: if isAdmin();
     }
 
-    // Orders: guests and signed-in customers can create; customers read/cancel pending own orders; admins manage all
+    // Orders: guests & signed-in customers can create pending orders; verified owners read/cancel pending own; admins manage all
     match /orders/{orderId} {
-      allow create: if request.resource.data.items is list;
-      allow read: if isAdmin() || (
+      allow create: if isValidOrderCreate(request.resource.data);
+      allow get: if isAdmin() || (
         isSignedIn() && (
-          resource.data.userId == request.auth.uid ||
-          resource.data.email == request.auth.token.email
+          resource.data.get("userId", null) == request.auth.uid ||
+          isEmailOwner(resource.data.get("email", ""))
         )
       );
-      allow update: if isAdmin() || (
-        isSignedIn() &&
-        (resource.data.userId == request.auth.uid || resource.data.email == request.auth.token.email) &&
-        resource.data.status == "pending" &&
-        request.resource.data.status == "cancelled"
+      allow list: if isAdmin() || (
+        isSignedIn() && (
+          resource.data.userId == request.auth.uid ||
+          (request.auth.token.email_verified == true && resource.data.email == request.auth.token.email)
+        )
       );
+      allow update: if isAdmin() || isValidOrderCustomerCancel();
       allow delete: if isAdmin();
     }
 
-    // Customer Notifications: created on order updates; users read & mark own as read
+    // Customer Notifications: validated order notifications on create; owners read & mark read; admins manage all
     match /notifications/{notificationId} {
-      allow create: if true;
-      allow read: if isAdmin() || (
+      allow create: if isAdmin() || isValidOrderNotification(request.resource.data);
+      allow get: if isAdmin() || (
+        isSignedIn() && (
+          resource.data.get("userId", null) == request.auth.uid ||
+          isEmailOwner(resource.data.get("email", ""))
+        )
+      );
+      allow list: if isAdmin() || (
         isSignedIn() && (
           resource.data.userId == request.auth.uid ||
-          resource.data.email == request.auth.token.email
+          (request.auth.token.email_verified == true && resource.data.email == request.auth.token.email)
         )
       );
       allow update: if isAdmin() || (
         isSignedIn() &&
-        (resource.data.userId == request.auth.uid || resource.data.email == request.auth.token.email) &&
-        request.resource.data.diff(resource.data).affectedKeys().hasOnly(["read"])
+        (resource.data.get("userId", null) == request.auth.uid || isEmailOwner(resource.data.get("email", ""))) &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(["read"]) &&
+        request.resource.data.read is bool
       );
       allow delete: if isAdmin();
     }
 
-    // Transactional Mail Queue
+    // Transactional Mail Queue: validated order email queue on create; admin-only read/update/delete
     match /mail/{mailId} {
-      allow create: if true;
+      allow create: if isAdmin() || isValidMailItem(request.resource.data);
       allow read, update, delete: if isAdmin();
+    }
+
+    // Default deny for any unspecified collection or subcollection paths
+    match /{document=**} {
+      allow read, write: if false;
     }
   }
 }

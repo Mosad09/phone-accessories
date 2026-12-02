@@ -40,13 +40,15 @@ function AnnouncementBar({ config, onApplyCoupon }) {
     <div className="announcement-bar" role="region" aria-label={messageText}>
       <div className="container announcement-bar-inner">
         <div className="announcement-bar-content">
-          <i className="bi bi-stars" aria-hidden="true"></i>
+          <i className="bi bi-tag-fill" aria-hidden="true"></i>
           <span>
             {messageText}
             {code && (
               <>
                 {" "}
-                <strong className="announcement-code">{code}</strong>
+                <strong className="announcement-code">
+                  <bdi dir="ltr">{code}</bdi>
+                </strong>
               </>
             )}
             {suffixText && <> {suffixText}</>}

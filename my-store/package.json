@@ -13,7 +13,6 @@
     "@firebase/app": "^0.14.11",
     "@firebase/auth": "^1.13.0",
     "@firebase/firestore": "^4.14.0",
-    "axios": "^1.15.2",
     "framer-motion": "^13.0.0",
     "i18next": "^26.3.1",
     "i18next-browser-languagedetector": "^8.2.1",

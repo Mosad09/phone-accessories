@@ -52,6 +52,7 @@ function AdminProducts() {
   const [imageFiles, setImageFiles] = useState([]);
   const [uploadProgress, setUploadProgress] = useState(0);
   const [uploadError, setUploadError] = useState("");
+  const [actionError, setActionError] = useState("");
   const [currentImagePublicId, setCurrentImagePublicId] = useState("");
   const modalRef = useRef(null);
   const previouslyFocusedElementRef = useRef(null);
@@ -285,11 +286,12 @@ function AdminProducts() {
 
   const handleDelete = async (product) => {
     if (window.confirm("Are you sure you want to delete this product?")) {
+      setActionError("");
       try {
         await deleteProduct(product);
       } catch (err) {
         console.error("Delete failed:", err);
-        alert("Error deleting product.");
+        setActionError("Could not delete this product. Please try again.");
       }
     }
   };
@@ -322,6 +324,17 @@ function AdminProducts() {
 
   return (
     <div>
+      {actionError && (
+        <div className="alert alert-danger d-flex justify-content-between align-items-center py-2 mb-3" role="alert">
+          <span>{actionError}</span>
+          <button
+            type="button"
+            className="btn-close btn-sm"
+            aria-label="Close"
+            onClick={() => setActionError("")}
+          ></button>
+        </div>
+      )}
       {/* Controls */}
       <div className="row g-3 mb-4 align-items-center">
         <div className="col-md-5">
@@ -375,7 +388,15 @@ function AdminProducts() {
                   <td>
                     <div className="d-flex align-items-center">
                       {product.image ? (
-                        <img src={product.image} alt="" width="48" height="48" className="rounded object-fit-cover me-3 border" />
+                        <img
+                          src={product.image}
+                          alt=""
+                          width="48"
+                          height="48"
+                          loading="lazy"
+                          decoding="async"
+                          className="rounded object-fit-cover me-3 border"
+                        />
                       ) : (
                         <div className="bg-light rounded me-3 d-flex align-items-center justify-content-center border" style={{ width: 48, height: 48 }}>
                           <i className="bi bi-image text-muted"></i>
@@ -387,11 +408,11 @@ function AdminProducts() {
                       </div>
                     </div>
                   </td>
-                  <td><span className="badge bg-light text-dark border px-2 py-1">{product.category}</span></td>
-                  <td>
+                  <td><span className="badge variant-pill-badge px-2 py-1">{product.category}</span></td>
+                  <td className="tabular-nums">
                     <div className="fw-medium">{Number(product.costPrice || 0).toLocaleString()} EGP</div>
                   </td>
-                  <td>
+                  <td className="tabular-nums">
                     {onSale ? (
                       <>
                         <div className="fw-bold text-success">{Number(product.discountPrice).toLocaleString()} EGP</div>
@@ -523,6 +544,7 @@ function AdminProducts() {
                         <img
                           src={imageFiles[0] ? URL.createObjectURL(imageFiles[0]) : formData.image}
                           alt="Preview"
+                          decoding="async"
                           className="rounded border object-fit-cover"
                           style={{ width: "80px", height: "80px" }}
                         />

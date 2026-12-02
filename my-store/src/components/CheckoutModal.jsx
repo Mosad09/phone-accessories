@@ -39,9 +39,12 @@ function createOrderPayload({
     shippingFee: totals.shipping,
     items: cart.map((item) => {
       const unitPrice = getEffectivePrice(item);
+      const maxStock = Number(item.stock) > 0 ? Math.floor(Number(item.stock)) : Infinity;
+      const safeQty = Math.min(maxStock, Math.max(1, Math.floor(Number(item.qty) || 1)));
       return {
         ...item,
         productId: item.productId || item.id,
+        qty: safeQty,
         costPrice: Number(item.costPrice) || 0,
         sellPrice: unitPrice,
         price: unitPrice,
@@ -141,7 +144,7 @@ function CheckoutModalContent({
     if (!validate()) return;
     const message = buildWhatsAppMessage();
     const url = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`;
-    window.open(url, "_blank");
+    window.open(url, "_blank", "noopener,noreferrer");
     setStep("confirm");
   };
 
@@ -207,15 +210,15 @@ function CheckoutModalContent({
                       ? t("checkout.items_count_one", { count: totalCount })
                       : t("checkout.items_count_other", { count: totalCount })}
                   </span>
-                  <span className="fw-bold text-primary-custom">
+                  <span className="fw-bold text-primary-custom tabular-nums">
                     {formatPrice(totals.total, i18n.language)} {t("navbar.currency")}
                   </span>
                 </div>
                 {(totals.couponDiscount > 0 || !totals.isFreeShipping || totals.coupon) && (
-                  <div className="d-flex flex-wrap gap-3 small text-muted-custom mb-2">
+                  <div className="d-flex flex-wrap gap-3 small text-muted-custom mb-2 tabular-nums">
                     {totals.couponDiscount > 0 && (
                       <span className="text-success fw-medium">
-                        {t("checkout.discount")}: -{formatPrice(totals.couponDiscount, i18n.language)} {t("navbar.currency")}
+                        {t("checkout.discount")}: <bdi dir="ltr">-{formatPrice(totals.couponDiscount, i18n.language)}</bdi> {t("navbar.currency")}
                       </span>
                     )}
                     <span>
@@ -231,6 +234,8 @@ function CheckoutModalContent({
                       key={getCartItemKey(item)}
                       src={item.image}
                       alt={getItemName(item)}
+                      loading="lazy"
+                      decoding="async"
                       className="checkout-item-thumb"
                       title={`${getItemName(item)} x ${item.qty}`}
                     />

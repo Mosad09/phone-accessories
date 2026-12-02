@@ -5,6 +5,7 @@ import { subscribeToUserOrders, cancelCustomerOrder } from "../services/firestor
 import { getLocalOrders } from "../services/db";
 import { getLocalizedField } from "../utils/localization";
 import { formatPrice, getEffectivePrice } from "../utils/pricing";
+import { parseOrderItems } from "../utils/profitAnalytics";
 import {
   ORDER_STATUSES,
   ORDER_STATUS_META,
@@ -59,7 +60,7 @@ function Orders({ user, navigate, addToCart }) {
       if (statusFilter !== "all" && st !== statusFilter) return false;
       if (!q) return true;
       const orderLabel = (order.trackingNumber || order.displayOrderId || order.orderId || order.id || "").toLowerCase();
-      const items = typeof order.items === "string" ? JSON.parse(order.items || "[]") : (order.items || []);
+      const items = parseOrderItems(order.items);
       const itemMatch = items.some((it) => getItemName(it).toLowerCase().includes(q));
       return orderLabel.includes(q) || itemMatch;
     });
@@ -149,7 +150,7 @@ function Orders({ user, navigate, addToCart }) {
       ) : (
         <div className="row">
           {filteredOrders.map((order, idx) => {
-            const items = typeof order.items === "string" ? JSON.parse(order.items || "[]") : (order.items || []);
+            const items = parseOrderItems(order.items);
             const status = normalizeStatus(order.status);
             const statusMeta = ORDER_STATUS_META[status] || ORDER_STATUS_META.pending;
             const timeline = order.timeline?.length
@@ -178,7 +179,9 @@ function Orders({ user, navigate, addToCart }) {
                       <span className="text-muted-custom d-block" style={{ fontSize: "0.85rem" }}>
                         {t("orders.tracking_number")}
                       </span>
-                      <span className="fw-semibold">{orderLabel}</span>
+                      <span className="fw-semibold tabular-nums">
+                        <bdi dir="ltr">{orderLabel}</bdi>
+                      </span>
                     </div>
                     <div className="d-flex align-items-center gap-2 flex-wrap">
                       <span className={`badge ${badgeClass} px-3 py-2 rounded-pill`}>
@@ -192,7 +195,7 @@ function Orders({ user, navigate, addToCart }) {
                       <div className="mb-3 pb-3 border-bottom border-light">
                         <div className="d-flex flex-wrap gap-3 order-contact-row" style={{ fontSize: "0.85rem" }}>
                           <span className="text-muted-custom"><i className="bi bi-person me-1"></i>{order.customerName}</span>
-                          {order.phone && <span className="text-muted-custom"><i className="bi bi-telephone me-1"></i>{order.phone}</span>}
+                          {order.phone && <span className="text-muted-custom"><i className="bi bi-telephone me-1"></i><bdi dir="ltr">{order.phone}</bdi></span>}
                           {order.address && <span className="text-muted-custom"><i className="bi bi-geo-alt me-1"></i>{order.address}</span>}
                           {order.paymentMethod && (
                             <span className="text-muted-custom">
@@ -214,16 +217,16 @@ function Orders({ user, navigate, addToCart }) {
                       const unitPrice = getEffectivePrice(item);
                       return (
                         <div key={itemIdx} className="d-flex align-items-center order-item-row mb-3 pb-3 border-bottom border-light">
-                          <img src={item.image} alt={getItemName(item)} width="50" height="50" className="rounded object-fit-cover me-3" />
+                          <img src={item.image} alt={getItemName(item)} width="50" height="50" loading="lazy" decoding="async" className="rounded object-fit-cover me-3" />
                           <div className="flex-grow-1">
                             <h6 className="mb-1">{getItemName(item)}</h6>
-                            <small className="text-muted-custom">
+                            <small className="text-muted-custom tabular-nums">
                               {t("orders.qty")}: {item.qty}
                               {item.selectedColor ? ` · ${item.selectedColor}` : ""}
                               {item.selectedSize ? ` · ${item.selectedSize}` : ""}
                             </small>
                           </div>
-                          <div className="fw-semibold">
+                          <div className="fw-semibold tabular-nums">
                             {formatPrice(unitPrice * item.qty, i18n.language)} {t("navbar.currency")}
                           </div>
                         </div>
@@ -288,7 +291,7 @@ function Orders({ user, navigate, addToCart }) {
                         <span className="text-muted-custom d-block" style={{ fontSize: "0.85rem" }}>
                           {t("orders.total_amount")}
                         </span>
-                        <span className="fs-5 fw-bold text-main">
+                        <span className="fs-5 fw-bold text-main tabular-nums">
                           {formatPrice(order.totalPrice || 0, i18n.language)} {t("navbar.currency")}
                         </span>
                       </div>

@@ -98,10 +98,10 @@ function QuickViewContent({
           <div className="col-md-6">
             <div className="quickview-media-box">
               {onSale && (
-                <span className="product-sale-badge">-{discountPercent}%</span>
+                <span className="product-sale-badge tabular-nums">-{discountPercent}%</span>
               )}
               {activeImage ? (
-                <img src={activeImage} alt={localizedName} className="quickview-main-img" />
+                <img src={activeImage} alt={localizedName} decoding="async" className="quickview-main-img" />
               ) : (
                 <i className="bi bi-image text-muted-custom fs-1"></i>
               )}
@@ -115,7 +115,7 @@ function QuickViewContent({
                     className={`quickview-thumb-btn ${activeImage === img ? "active" : ""}`}
                     onClick={() => setActiveImage(img)}
                   >
-                    <img src={img} alt="" />
+                    <img src={img} alt="" loading="lazy" decoding="async" />
                   </button>
                 ))}
               </div>
@@ -267,7 +267,7 @@ function QuickViewContent({
                   }}
                 >
                   {t("product.view_full_details")}
-                  <i className="bi bi-arrow-right ms-1"></i>
+                  <i className="bi bi-arrow-right ms-1 rtl-flip"></i>
                 </button>
               </div>
             </div>

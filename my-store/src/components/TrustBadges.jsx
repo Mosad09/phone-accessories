@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { sanitizeBootstrapIcon } from "../utils/sanitize";
 
 function TrustBadges({ config }) {
   const { t, i18n } = useTranslation();
@@ -16,7 +17,7 @@ function TrustBadges({ config }) {
           {config.items.map((item) => (
             <div key={item.id} className="trust-badge-card">
               <div className="trust-badge-icon" aria-hidden="true">
-                <i className={`bi ${item.icon || "bi-patch-check"}`}></i>
+                <i className={`bi ${sanitizeBootstrapIcon(item.icon, "bi-patch-check")}`}></i>
               </div>
               <div className="trust-badge-copy">
                 <h6 className="trust-badge-title">

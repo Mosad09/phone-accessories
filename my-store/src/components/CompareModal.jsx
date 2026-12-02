@@ -78,6 +78,8 @@ function CompareModal({ isOpen, onClose, items = [], onRemove, addToCart }) {
                           <img
                             src={item.image}
                             alt={name}
+                            loading="lazy"
+                            decoding="async"
                             className="compare-item-img"
                             onClick={() => {
                               onClose();

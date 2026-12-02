@@ -1,7 +1,7 @@
 import { useState, useEffect, Fragment } from "react";
 import Papa from "papaparse";
 import { subscribeToOrders, updateOrderStatus, subscribeToProducts, updateProductPriceFromOrder } from "../../services/firestoreService";
-import { buildProductsById, calculateOrderProfit } from "../../utils/profitAnalytics";
+import { buildProductsById, calculateOrderProfit, parseOrderItems } from "../../utils/profitAnalytics";
 import { ORDER_STATUSES, ORDER_STATUS_META, getStatusLabel, normalizeStatus } from "../../services/orderLifecycle";
 
 function AdminOrders() {
@@ -15,6 +15,7 @@ function AdminOrders() {
   const [editingItem, setEditingItem] = useState(null);
   const [savingItem, setSavingItem] = useState(null);
   const [validationError, setValidationError] = useState("");
+  const [actionError, setActionError] = useState("");
 
   useEffect(() => {
     const unsubOrders = subscribeToOrders((data) => {
@@ -34,11 +35,12 @@ function AdminOrders() {
 
   const handleStatusChange = async (firestoreDocId, newStatus) => {
     setUpdatingId(firestoreDocId);
+    setActionError("");
     try {
       await updateOrderStatus(firestoreDocId, newStatus);
     } catch (err) {
       console.error("Failed to update status:", err);
-      alert("Failed to update status. Please try again.");
+      setActionError("Could not update order status. Please try again.");
     } finally {
       setUpdatingId(null);
     }
@@ -53,12 +55,13 @@ function AdminOrders() {
 
     setSavingItem({ orderId, productId });
     setValidationError("");
+    setActionError("");
     try {
       await updateProductPriceFromOrder(productId, orderId, numericPrice);
       setEditingItem(null);
     } catch (err) {
       console.error("Failed to save price:", err);
-      alert(err.message || "Failed to update price. Please try again.");
+      setActionError(err.message || "Could not update item price. Please try again.");
     } finally {
       setSavingItem(null);
     }
@@ -121,6 +124,17 @@ function AdminOrders() {
 
   return (
     <div>
+      {actionError && (
+        <div className="alert alert-danger d-flex justify-content-between align-items-center py-2 mb-3" role="alert">
+          <span>{actionError}</span>
+          <button
+            type="button"
+            className="btn-close btn-sm"
+            aria-label="Close"
+            onClick={() => setActionError("")}
+          ></button>
+        </div>
+      )}
       <div className="row g-3 mb-4 align-items-center">
         <div className="col-md-5">
           <div className="input-group">
@@ -150,7 +164,7 @@ function AdminOrders() {
           </select>
         </div>
         <div className="col-md-4 d-flex gap-2 justify-content-md-end align-items-center">
-          <span className="badge bg-light text-dark border p-2 fs-6">Orders: {filteredOrders.length}</span>
+          <span className="badge variant-pill-badge p-2 fs-6 tabular-nums">Orders: {filteredOrders.length}</span>
           <button
             type="button"
             className="btn btn-outline-primary-custom btn-sm rounded-pill px-3"
@@ -183,8 +197,7 @@ function AdminOrders() {
             <tbody>
               {filteredOrders.map((order) => {
                 const isExpanded = expandedOrderId === order.id;
-                const items =
-                  typeof order.items === "string" ? JSON.parse(order.items || "[]") : order.items || [];
+                const items = parseOrderItems(order.items);
                 const orderProfit = calculateOrderProfit(order, productsById);
 
                 const st = normalizeStatus(order.status);
@@ -201,10 +214,12 @@ function AdminOrders() {
                 return (
                   <Fragment key={order.id}>
                     <tr>
-                      <td className="fw-medium">
-                        {order.trackingNumber || order.displayOrderId || order.orderId || order.id}
+                      <td className="fw-medium tabular-nums">
+                        <bdi dir="ltr">{order.trackingNumber || order.displayOrderId || order.orderId || order.id}</bdi>
                         {order.displayOrderId && order.trackingNumber && (
-                          <small className="d-block text-muted">{order.displayOrderId}</small>
+                          <small className="d-block text-muted">
+                            <bdi dir="ltr">{order.displayOrderId}</bdi>
+                          </small>
                         )}
                       </td>
                       <td>
@@ -316,6 +331,8 @@ function AdminOrders() {
                                           alt=""
                                           width="40"
                                           height="40"
+                                          loading="lazy"
+                                          decoding="async"
                                           className="rounded object-fit-cover me-3 border"
                                         />
                                         <div className="flex-grow-1">

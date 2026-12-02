@@ -236,6 +236,89 @@ function ProductDetailContent({
     return (total / reviews.length).toFixed(1);
   }, [reviews]);
 
+  useEffect(() => {
+    if (!product?.id) return undefined;
+    const seoTitle = toTitleCase(getLocalizedField(product, "name")) || t("product.untitled");
+    const seoDesc = (
+      getLocalizedField(product, "description") ||
+      getLocalizedField(product, "details") ||
+      seoTitle
+    ).slice(0, 160);
+    const canonicalUrl = `${window.location.origin}/product/${product.id}`;
+    const seoImage = displayImage || gallery[0] || "";
+    const seoPrice = getEffectivePrice(product);
+    const inStockNow = Number(product.stock) > 0;
+
+    document.title = `${seoTitle} — Veltrix`;
+
+    const upsertMeta = (selector, attrName, attrValue, content) => {
+      if (!content) return;
+      let meta = document.querySelector(selector);
+      if (!meta) {
+        meta = document.createElement("meta");
+        meta.setAttribute(attrName, attrValue);
+        document.head.appendChild(meta);
+      }
+      meta.setAttribute("content", content);
+    };
+
+    upsertMeta('meta[name="description"]', "name", "description", seoDesc);
+    upsertMeta('meta[property="og:title"]', "property", "og:title", `${seoTitle} — Veltrix`);
+    upsertMeta('meta[property="og:description"]', "property", "og:description", seoDesc);
+    upsertMeta('meta[property="og:type"]', "property", "og:type", "product");
+    upsertMeta('meta[property="og:url"]', "property", "og:url", canonicalUrl);
+    upsertMeta('meta[property="og:image"]', "property", "og:image", seoImage);
+
+    let canonical = document.querySelector('link[rel="canonical"]');
+    if (!canonical) {
+      canonical = document.createElement("link");
+      canonical.setAttribute("rel", "canonical");
+      document.head.appendChild(canonical);
+    }
+    canonical.setAttribute("href", canonicalUrl);
+
+    const jsonLd = {
+      "@context": "https://schema.org/",
+      "@type": "Product",
+      name: seoTitle,
+      description: seoDesc,
+      sku: product.id,
+      image: gallery.length > 0 ? gallery : seoImage ? [seoImage] : undefined,
+      category: getLocalizedField(product, "category") || undefined,
+      offers: {
+        "@type": "Offer",
+        url: canonicalUrl,
+        priceCurrency: "EGP",
+        price: Number(seoPrice) || 0,
+        availability: inStockNow
+          ? "https://schema.org/InStock"
+          : "https://schema.org/OutOfStock",
+        itemCondition: "https://schema.org/NewCondition",
+      },
+    };
+
+    if (reviews.length > 0 && Number(avgRating) > 0) {
+      jsonLd.aggregateRating = {
+        "@type": "AggregateRating",
+        ratingValue: Number(avgRating),
+        reviewCount: reviews.length,
+      };
+    }
+
+    let script = document.getElementById("product-jsonld");
+    if (!script) {
+      script = document.createElement("script");
+      script.id = "product-jsonld";
+      script.type = "application/ld+json";
+      document.head.appendChild(script);
+    }
+    script.textContent = JSON.stringify(jsonLd);
+
+    return () => {
+      document.getElementById("product-jsonld")?.remove();
+    };
+  }, [product, displayImage, gallery, reviews.length, avgRating, i18n.language, t]);
+
   const handleMouseMove = (e) => {
     const { left, top, width, height } = e.currentTarget.getBoundingClientRect();
     const x = ((e.clientX - left) / width) * 100;
@@ -292,6 +375,9 @@ function ProductDetailContent({
       setCommentInput("");
       setRatingInput(5);
       setToast({ show: true, message: t("product.review_submitted") });
+    } catch (err) {
+      console.error("Review submission failed:", err);
+      setToast({ show: true, message: t("common.error") });
     } finally {
       setSubmittingReview(false);
     }
@@ -369,7 +455,7 @@ function ProductDetailContent({
             >
               {onSale && (
                 <div className="product-card-badges">
-                  <span className="product-sale-badge">-{discountPercent}%</span>
+                  <span className="product-sale-badge tabular-nums">-{discountPercent}%</span>
                 </div>
               )}
 
@@ -377,6 +463,8 @@ function ProductDetailContent({
                 <img
                   src={displayImage}
                   alt={localizedName}
+                  decoding="async"
+                  fetchPriority="high"
                   className="product-img img-fluid product-detail-main-image"
                   style={{
                     height: "260px",
@@ -399,7 +487,7 @@ function ProductDetailContent({
                     }}
                     aria-label={t("filters.prev")}
                   >
-                    <i className="bi bi-chevron-left"></i>
+                    <i className="bi bi-chevron-left rtl-flip"></i>
                   </button>
                   <button
                     type="button"
@@ -410,7 +498,7 @@ function ProductDetailContent({
                     }}
                     aria-label={t("filters.next")}
                   >
-                    <i className="bi bi-chevron-right"></i>
+                    <i className="bi bi-chevron-right rtl-flip"></i>
                   </button>
                 </>
               )}
@@ -426,7 +514,7 @@ function ProductDetailContent({
                     onClick={() => setActiveImage(image)}
                     aria-label="View product image"
                   >
-                    <img src={image} alt="" style={{ width: "64px", height: "64px", objectFit: "contain" }} />
+                    <img src={image} alt="" loading="lazy" decoding="async" style={{ width: "64px", height: "64px", objectFit: "contain" }} />
                   </button>
                 ))}
               </div>
@@ -603,9 +691,15 @@ function ProductDetailContent({
             <div>
               <h3 className="fw-bold mb-1">{t("product.reviews_title")}</h3>
               <span className="text-muted-custom small">
-                {reviews.length > 0
-                  ? `★ ${avgRating} · ${t("product.reviews_count", { count: reviews.length })}`
-                  : t("product.no_reviews")}
+                {reviews.length > 0 ? (
+                  <>
+                    <i className="bi bi-star-fill text-warning me-1" aria-hidden="true"></i>
+                    <span className="tabular-nums">{avgRating}</span> ·{" "}
+                    {t("product.reviews_count", { count: reviews.length })}
+                  </>
+                ) : (
+                  t("product.no_reviews")
+                )}
               </span>
             </div>
           </div>
@@ -671,7 +765,7 @@ function ProductDetailContent({
                       <div className="d-flex justify-content-between align-items-center mb-2">
                         <div className="d-flex align-items-center gap-2">
                           {review.userPhoto ? (
-                            <img src={review.userPhoto} alt="" width="28" height="28" className="rounded-circle" />
+                            <img src={review.userPhoto} alt="" width="28" height="28" loading="lazy" decoding="async" className="rounded-circle" />
                           ) : (
                             <i className="bi bi-person-circle fs-5 text-muted-custom"></i>
                           )}
@@ -756,7 +850,7 @@ function ProductDetailContent({
             <button type="button" className="lightbox-close" onClick={() => setIsLightboxOpen(false)} aria-label={t("common.close")}>
               <i className="bi bi-x-lg"></i>
             </button>
-            <img src={displayImage} alt={localizedName} className="lightbox-img" />
+            <img src={displayImage} alt={localizedName} decoding="async" className="lightbox-img" />
           </div>
         </div>,
         document.body

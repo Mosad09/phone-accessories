@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo, useCallback } from "react";
+import { useEffect, useState, useMemo, useCallback, useRef } from "react";
 import { createPortal } from "react-dom";
 import { Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
@@ -52,7 +52,6 @@ import AdminPanel from "./components/admin/AdminPanel";
 import { useTranslation } from "react-i18next";
 
 const MotionSection = motion.section;
-const MotionDiv = motion.div;
 
 const getPageFromPath = (pathname) => {
   const normalized = pathname.replace(/^\/+|\/+$/g, "");
@@ -84,7 +83,7 @@ function App() {
   const [isAdmin, setIsAdmin] = useState(false);
   const [isAuthChecking, setIsAuthChecking] = useState(true);
   const [notifications, setNotifications] = useState([]);
-  const [scrollProgress, setScrollProgress] = useState(0);
+  const scrollBarRef = useRef(null);
   const [quickViewProduct, setQuickViewProduct] = useState(null);
   const [compareItems, setCompareItems] = useState([]);
   const [showCompareModal, setShowCompareModal] = useState(false);
@@ -105,14 +104,26 @@ function App() {
 
   // ================= SCROLL PROGRESS =================
   useEffect(() => {
-    const handleScroll = () => {
+    let rafId = 0;
+    const updateScrollBar = () => {
+      rafId = 0;
+      if (!scrollBarRef.current) return;
       const scrollTop = window.scrollY;
       const docHeight = document.documentElement.scrollHeight - window.innerHeight;
       const pct = docHeight > 0 ? Math.min(100, Math.round((scrollTop / docHeight) * 100)) : 0;
-      setScrollProgress(pct);
+      scrollBarRef.current.style.width = `${pct}%`;
     };
+    const handleScroll = () => {
+      if (!rafId) {
+        rafId = window.requestAnimationFrame(updateScrollBar);
+      }
+    };
+    updateScrollBar();
     window.addEventListener("scroll", handleScroll, { passive: true });
-    return () => window.removeEventListener("scroll", handleScroll);
+    return () => {
+      window.removeEventListener("scroll", handleScroll);
+      if (rafId) window.cancelAnimationFrame(rafId);
+    };
   }, []);
 
   // ================= THEME STATE =================
@@ -126,17 +137,57 @@ function App() {
     }
     localStorage.setItem("theme", theme);
     applyThemeToDocument(storeSettings.theme, theme === "dark");
+
+    const themeMeta = document.querySelector('meta[name="theme-color"]');
+    if (themeMeta) {
+      themeMeta.setAttribute(
+        "content",
+        theme === "dark" ? "#11161b" : storeSettings.theme?.primaryColor || "#0f766e"
+      );
+    }
   }, [theme, storeSettings.theme]);
 
   useEffect(() => {
+    if (location.pathname.startsWith("/product/")) return;
+
     const brandName = isArabic
       ? `${storeSettings.brand?.nameArPrimary || "فيل"}${storeSettings.brand?.nameArAccent || "تريكس"}`
       : `${storeSettings.brand?.namePrimary || "Vel"}${storeSettings.brand?.nameAccent || "trix"}`;
     const subtitle = isArabic
       ? storeSettings.hero?.titleAr || t("app.hero_title")
       : storeSettings.hero?.titleEn || t("app.hero_title");
-    document.title = `${brandName} — ${subtitle}`;
-  }, [storeSettings.brand, storeSettings.hero, isArabic, t]);
+    const desc = isArabic
+      ? storeSettings.hero?.descAr || storeSettings.footer?.taglineAr || ""
+      : storeSettings.hero?.descEn || storeSettings.footer?.taglineEn || "";
+    const fullTitle = `${brandName} — ${subtitle}`;
+    const canonicalUrl = `${window.location.origin}${location.pathname}`;
+
+    document.title = fullTitle;
+
+    const setMeta = (selector, attrName, attrVal, content) => {
+      if (!content) return;
+      let el = document.querySelector(selector);
+      if (!el) {
+        el = document.createElement("meta");
+        el.setAttribute(attrName, attrVal);
+        document.head.appendChild(el);
+      }
+      el.setAttribute("content", content);
+    };
+
+    setMeta('meta[name="description"]', "name", "description", desc);
+    setMeta('meta[property="og:title"]', "property", "og:title", fullTitle);
+    setMeta('meta[property="og:description"]', "property", "og:description", desc);
+    setMeta('meta[property="og:url"]', "property", "og:url", canonicalUrl);
+
+    let canonical = document.querySelector('link[rel="canonical"]');
+    if (!canonical) {
+      canonical = document.createElement("link");
+      canonical.setAttribute("rel", "canonical");
+      document.head.appendChild(canonical);
+    }
+    canonical.setAttribute("href", canonicalUrl);
+  }, [location.pathname, storeSettings.brand, storeSettings.hero, storeSettings.footer, isArabic, t]);
 
   const toggleTheme = useCallback(() => {
     setTheme((prev) => (prev === "dark" ? "light" : "dark"));
@@ -438,9 +489,12 @@ function App() {
     });
   }, []);
 
+  const wishlistIdSet = useMemo(() => new Set(wishlist.map((p) => p.id)), [wishlist]);
+  const compareIdSet = useMemo(() => new Set(compareItems.map((item) => item.id)), [compareItems]);
+
   const isInCompare = useCallback(
-    (id) => compareItems.some((item) => item.id === id),
-    [compareItems]
+    (id) => compareIdSet.has(id),
+    [compareIdSet]
   );
 
   // ================= CHECKOUT → FIRESTORE =================
@@ -550,14 +604,10 @@ function App() {
           <MotionSection
             key="hero"
             className="hero-section premium-hero"
-            initial={{ opacity: 0, y: 18 }}
+            initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+            transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
           >
-            <div className="hero-glow hero-glow-one" aria-hidden="true"></div>
-            <div className="hero-glow hero-glow-two" aria-hidden="true"></div>
-            <div className="hero-floating-shape shape-one" aria-hidden="true"></div>
-            <div className="hero-floating-shape shape-two" aria-hidden="true"></div>
             <div className="hero-copy">
               {heroKicker && <span className="hero-kicker">{heroKicker}</span>}
               <h1 className="hero-title fw-bold">{heroTitle}</h1>
@@ -594,10 +644,8 @@ function App() {
               )}
             </div>
             {heroCfg.showFeaturedCard !== false && featuredProduct && (
-              <MotionDiv
+              <div
                 className="hero-product"
-                animate={{ y: [0, -8, 0] }}
-                transition={{ duration: 5, repeat: Infinity, ease: "easeInOut" }}
                 onClick={() => routerNavigate(`/product/${featuredProduct.id}`)}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" || e.key === " ") {
@@ -612,15 +660,17 @@ function App() {
                 <img
                   src={featuredProduct.image}
                   alt={getLocalizedField(featuredProduct, "name") || featuredProduct.name}
+                  decoding="async"
+                  fetchPriority="high"
                 />
                 <div className="hero-product-meta">
                   <strong>{getLocalizedField(featuredProduct, "name") || featuredProduct.name}</strong>
-                  <span>
+                  <span className="tabular-nums">
                     {t("navbar.currency")}{" "}
                     {formatPrice(getEffectivePrice(featuredProduct), i18n.language)}
                   </span>
                 </div>
-              </MotionDiv>
+              </div>
             )}
           </MotionSection>
         );
@@ -685,7 +735,7 @@ function App() {
                 onClick={() => updateFilters({ onSaleOnly: true, sort: "discount" })}
               >
                 {t("app.view_details")}
-                <i className="bi bi-arrow-right ms-1"></i>
+                <i className="bi bi-arrow-right ms-1 rtl-flip"></i>
               </button>
             </div>
             <div className="deals-strip-grid">
@@ -703,13 +753,19 @@ function App() {
                   role="link"
                   tabIndex={0}
                 >
-                  <span className="product-sale-badge">-{getDiscountPercent(deal)}%</span>
-                  <img src={deal.image} alt={getLocalizedField(deal, "name")} className="deal-mini-img" />
+                  <span className="product-sale-badge tabular-nums">-{getDiscountPercent(deal)}%</span>
+                  <img
+                    src={deal.image}
+                    alt={getLocalizedField(deal, "name")}
+                    loading="lazy"
+                    decoding="async"
+                    className="deal-mini-img"
+                  />
                   <div className="deal-mini-info">
                     <h6 className="text-truncate fw-bold mb-1">
                       {toTitleCase(getLocalizedField(deal, "name"))}
                     </h6>
-                    <div className="d-flex align-items-baseline gap-2 flex-wrap">
+                    <div className="d-flex align-items-baseline gap-2 flex-wrap tabular-nums">
                       <span className="fw-bold text-success">
                         {t("navbar.currency")} {formatPrice(getEffectivePrice(deal), i18n.language)}
                       </span>
@@ -799,7 +855,7 @@ function App() {
                           product={p}
                           addToCart={addToCart}
                           addToWishlist={addToWishlist}
-                          isInWishlist={wishlist.some((w) => w.id === p.id)}
+                          isInWishlist={wishlistIdSet.has(p.id)}
                           onQuickView={setQuickViewProduct}
                           onToggleCompare={toggleCompare}
                           isInCompare={isInCompare(p.id)}
@@ -835,7 +891,7 @@ function App() {
                   product={item}
                   addToCart={addToCart}
                   addToWishlist={addToWishlist}
-                  isInWishlist={wishlist.some((w) => w.id === item.id)}
+                  isInWishlist={wishlistIdSet.has(item.id)}
                   onQuickView={setQuickViewProduct}
                   onToggleCompare={toggleCompare}
                   isInCompare={isInCompare(item.id)}
@@ -857,7 +913,7 @@ function App() {
   return (
     <div className="app-shell">
       <div className="scroll-progress-track" aria-hidden="true">
-        <div className="scroll-progress-bar" style={{ width: `${scrollProgress}%` }}></div>
+        <div className="scroll-progress-bar" ref={scrollBarRef}></div>
       </div>
 
       <AnnouncementBar
@@ -919,7 +975,7 @@ function App() {
                 products={products}
                 addToCart={addToCart}
                 addToWishlist={addToWishlist}
-                isInWishlist={(id) => wishlist.some((item) => item.id === id)}
+                isInWishlist={(id) => wishlistIdSet.has(id)}
                 onQuickView={setQuickViewProduct}
                 onToggleCompare={toggleCompare}
                 isInCompare={isInCompare}
@@ -1027,7 +1083,7 @@ function App() {
               <div className="d-flex gap-2">
                 {compareItems.map((item) => (
                   <div key={item.id} className="compare-tray-thumb">
-                    <img src={item.image} alt="" />
+                    <img src={item.image} alt="" loading="lazy" decoding="async" />
                     <button type="button" onClick={() => toggleCompare(item)} aria-label={t("cart.remove")}>
                       <i className="bi bi-x"></i>
                     </button>
@@ -1078,10 +1134,15 @@ function App() {
                 <i className="bi bi-phone text-primary-custom me-2"></i>
                 {t("footer.install_ios_title")}
               </h5>
-              <button type="button" className="btn-close" onClick={() => setShowInstallGuide(false)}></button>
+              <button
+                type="button"
+                className="btn-close"
+                aria-label={t("product.close", { defaultValue: "Close" })}
+                onClick={() => setShowInstallGuide(false)}
+              ></button>
             </div>
             <p className="small text-muted-custom mb-3">{t("footer.install_ios_desc")}</p>
-            <div className="p-3 rounded-3 border bg-light mb-3 small">
+            <div className="p-3 rounded-3 border install-guide-box mb-3 small">
               <div className="fw-bold mb-1"><i className="bi bi-apple me-1"></i> iPhone (Safari):</div>
               <ol className="mb-0 ps-3">
                 <li>Tap the <strong>Share</strong> icon (<i className="bi bi-box-arrow-up"></i>) at the bottom bar.</li>
@@ -1089,7 +1150,7 @@ function App() {
                 <li>Tap <strong>Add</strong> in the top-right corner.</li>
               </ol>
             </div>
-            <div className="p-3 rounded-3 border bg-light small">
+            <div className="p-3 rounded-3 border install-guide-box small">
               <div className="fw-bold mb-1"><i className="bi bi-android2 me-1"></i> Android (Chrome):</div>
               <ol className="mb-0 ps-3">
                 <li>Tap <strong>⋮ Menu</strong> in Chrome.</li>

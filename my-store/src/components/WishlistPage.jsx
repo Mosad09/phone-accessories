@@ -53,7 +53,7 @@ function WishlistPage({ wishlist, removeFromWishlist, clearWishlist, addToCart, 
             onClick={() => navigate("home")}
             aria-label={t("common.back")}
           >
-            <i className="bi bi-arrow-left fs-4"></i>
+            <i className="bi bi-arrow-left fs-4 rtl-flip"></i>
           </button>
           <h2 className="fw-bold mb-0">{t("wishlist.title")}</h2>
         </div>
@@ -113,12 +113,14 @@ function WishlistPage({ wishlist, removeFromWishlist, clearWishlist, addToCart, 
                   >
                     {onSale && (
                       <div className="product-card-badges">
-                        <span className="product-sale-badge">-{percent}%</span>
+                        <span className="product-sale-badge tabular-nums">-{percent}%</span>
                       </div>
                     )}
                     <img
                       src={item.image}
                       alt={getItemName(item)}
+                      loading="lazy"
+                      decoding="async"
                       className="card-img-top product-img img-fluid"
                     />
                     <button

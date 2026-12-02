@@ -1,9 +1,13 @@
+import { sanitizeUrl } from "../utils/sanitize";
+
 function BrandLogo({ type = "bag-spark", customUrl = "", size = 34, admin = false }) {
-  if (type === "custom" && customUrl) {
+  const safeCustomUrl = sanitizeUrl(customUrl, { allowRelative: true });
+  if (type === "custom" && safeCustomUrl) {
     return (
       <img
-        src={customUrl}
+        src={safeCustomUrl}
         alt=""
+        decoding="async"
         style={{
           width: size,
           height: size,

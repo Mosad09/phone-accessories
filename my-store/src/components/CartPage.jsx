@@ -83,7 +83,7 @@ function CartPage({
             onClick={() => navigate("home")}
             aria-label={t("common.back")}
           >
-            <i className="bi bi-arrow-left fs-4"></i>
+            <i className="bi bi-arrow-left fs-4 rtl-flip"></i>
           </button>
           <h2 className="fw-bold mb-0">{t("cart.shopping_cart")}</h2>
         </div>
@@ -157,6 +157,8 @@ function CartPage({
                             <img
                               src={item.image}
                               alt={getItemName(item)}
+                              loading="lazy"
+                              decoding="async"
                               className="rounded cart-product-image"
                               style={{ width: "80px", height: "80px", objectFit: "cover", cursor: "pointer" }}
                               onClick={() => routerNavigate(`/product/${item.id}`)}
@@ -175,15 +177,15 @@ function CartPage({
                             {(item.selectedColor || item.selectedSize) && (
                               <div className="d-flex flex-wrap gap-1 mb-1">
                                 {item.selectedColor && (
-                                  <span className="badge bg-light text-dark border small">{item.selectedColor}</span>
+                                  <span className="badge variant-pill-badge small">{item.selectedColor}</span>
                                 )}
                                 {item.selectedSize && (
-                                  <span className="badge bg-light text-dark border small">{item.selectedSize}</span>
+                                  <span className="badge variant-pill-badge small">{item.selectedSize}</span>
                                 )}
                               </div>
                             )}
 
-                            <div className="d-flex align-items-baseline gap-2 flex-wrap">
+                            <div className="d-flex align-items-baseline gap-2 flex-wrap tabular-nums">
                               <span className="text-primary-custom fw-bold">
                                 {formatPrice(unitPrice, i18n.language)} {t("navbar.currency")}
                               </span>
@@ -261,6 +263,7 @@ function CartPage({
                       <input
                         id="cart-promo-input"
                         type="text"
+                        dir="ltr"
                         className="form-control text-uppercase"
                         placeholder={t("cart.promo_input_placeholder")}
                         value={promoInput}
@@ -278,7 +281,7 @@ function CartPage({
                         <button
                           key={p.id}
                           type="button"
-                          className="badge bg-light text-dark border text-decoration-none"
+                          className="badge variant-pill-badge text-decoration-none"
                           style={{ cursor: "pointer" }}
                           onClick={() => {
                             setPromoInput(p.code);
@@ -297,7 +300,7 @@ function CartPage({
                             }
                           }}
                         >
-                          {p.code}
+                          <bdi dir="ltr">{p.code}</bdi>
                         </button>
                       ))}
                     </div>
@@ -310,7 +313,7 @@ function CartPage({
                       <div className="promo-applied-pill mt-2">
                         <span>
                           <i className="bi bi-tag-fill me-1"></i>
-                          <strong>{totals.coupon.code}</strong> — {getPromoLabel(totals.coupon)}
+                          <strong><bdi dir="ltr">{totals.coupon.code}</bdi></strong> — {getPromoLabel(totals.coupon)}
                         </span>
                         <button
                           type="button"

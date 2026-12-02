@@ -11,6 +11,7 @@ import {
   uploadProductImage,
 } from "../../services/firestoreService";
 import BrandLogo from "../BrandLogo";
+import { sanitizeBootstrapIcon, sanitizeUrl } from "../../utils/sanitize";
 
 const SECTION_LABELS = {
   hero: { title: "Hero Showcase Banner", icon: "bi-window-desktop" },
@@ -57,11 +58,32 @@ function AdminStorefront() {
     setSaving(true);
     setFeedback({ type: "", message: "" });
     try {
-      const saved = await saveStoreSettings(draft);
+      const sanitizedDraft = {
+        ...draft,
+        brand: {
+          ...draft.brand,
+          siteUrl: sanitizeUrl(draft.brand?.siteUrl, { allowRelative: true }),
+          logoUrl: sanitizeUrl(draft.brand?.logoUrl, { allowRelative: true }),
+        },
+        trustBadges: {
+          ...draft.trustBadges,
+          items: (draft.trustBadges?.items || []).map((item) => ({
+            ...item,
+            icon: sanitizeBootstrapIcon(item.icon, "bi-patch-check"),
+          })),
+        },
+        footer: {
+          ...draft.footer,
+          facebookUrl: sanitizeUrl(draft.footer?.facebookUrl),
+          instagramUrl: sanitizeUrl(draft.footer?.instagramUrl),
+          tiktokUrl: sanitizeUrl(draft.footer?.tiktokUrl),
+        },
+      };
+      const saved = await saveStoreSettings(sanitizedDraft);
       setDraft(saved);
       setFeedback({
         type: "success",
-        message: "All storefront changes published live!",
+        message: "All storefront changes published live.",
       });
     } catch (err) {
       console.error("Failed to save store settings:", err);
@@ -181,14 +203,18 @@ function AdminStorefront() {
   const handleLogoUpload = async (file) => {
     if (!file) return;
     setUploadingLogo(true);
+    setFeedback({ type: "", message: "" });
     try {
       const res = await uploadProductImage(file, "brand");
       if (res?.url) {
-        updateSection("brand", { logoType: "custom", logoUrl: res.url });
+        updateSection("brand", { logoType: "custom", logoUrl: sanitizeUrl(res.url, { allowRelative: true }) });
       }
     } catch (err) {
       console.error("Logo upload failed:", err);
-      alert("Unable to upload logo image. You can also paste an image URL directly.");
+      setFeedback({
+        type: "error",
+        message: "Unable to upload logo image. You can also paste a valid https image URL directly.",
+      });
     } finally {
       setUploadingLogo(false);
     }
@@ -247,7 +273,7 @@ function AdminStorefront() {
           { id: "offers", label: "Offers & Shipping", icon: "bi-tag" },
           { id: "brand", label: "Brand, Logo & Colors", icon: "bi-palette" },
           { id: "layout", label: "Move / Hide Sections", icon: "bi-arrows-move" },
-          { id: "hero", label: "Hero & Trust Badges", icon: "bi-stars" },
+          { id: "hero", label: "Hero & Trust Badges", icon: "bi-window-fullscreen" },
           { id: "footer", label: "Footer & Payments", icon: "bi-layout-text-window-reverse" },
         ].map((tab) => (
           <button
@@ -861,7 +887,7 @@ function AdminStorefront() {
                     <div className="bg-white p-3 rounded-3 border h-100">
                       <div className="d-flex justify-content-between align-items-center mb-2">
                         <span className="small fw-bold text-primary-custom">
-                          <i className={`bi ${item.icon} me-1`}></i> Badge #{idx + 1}
+                          <i className={`bi ${sanitizeBootstrapIcon(item.icon)} me-1`}></i> Badge #{idx + 1}
                         </span>
                         <button type="button" className="btn btn-sm btn-link text-danger p-0" onClick={() => handleDeleteTrustItem(idx)}>
                           <i className="bi bi-trash"></i>

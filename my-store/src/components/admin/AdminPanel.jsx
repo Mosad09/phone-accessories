@@ -68,7 +68,7 @@ function AdminPanel({ navigate, standalone = false }) {
         <li className="nav-item">
           <button
             type="button"
-            className={`nav-link rounded-pill px-4 fw-medium ${activeTab === "products" ? "active bg-primary-custom text-white" : "bg-light text-dark"}`}
+            className={`nav-link rounded-pill px-4 fw-medium ${activeTab === "products" ? "active bg-primary-custom text-white" : "admin-tab-idle"}`}
             onClick={() => setActiveTab("products")}
           >
             <i className="bi bi-box-seam me-2"></i>
@@ -78,7 +78,7 @@ function AdminPanel({ navigate, standalone = false }) {
         <li className="nav-item">
           <button
             type="button"
-            className={`nav-link rounded-pill px-4 fw-medium ${activeTab === "orders" ? "active bg-primary-custom text-white" : "bg-light text-dark"}`}
+            className={`nav-link rounded-pill px-4 fw-medium ${activeTab === "orders" ? "active bg-primary-custom text-white" : "admin-tab-idle"}`}
             onClick={() => setActiveTab("orders")}
           >
             <i className="bi bi-receipt me-2"></i>
@@ -88,7 +88,7 @@ function AdminPanel({ navigate, standalone = false }) {
         <li className="nav-item">
           <button
             type="button"
-            className={`nav-link rounded-pill px-4 fw-medium ${activeTab === "analytics" ? "active bg-primary-custom text-white" : "bg-light text-dark"}`}
+            className={`nav-link rounded-pill px-4 fw-medium ${activeTab === "analytics" ? "active bg-primary-custom text-white" : "admin-tab-idle"}`}
             onClick={() => setActiveTab("analytics")}
           >
             <i className="bi bi-graph-up-arrow me-2"></i>
@@ -98,7 +98,7 @@ function AdminPanel({ navigate, standalone = false }) {
         <li className="nav-item">
           <button
             type="button"
-            className={`nav-link rounded-pill px-4 fw-medium ${activeTab === "storefront" ? "active bg-primary-custom text-white" : "bg-light text-dark"}`}
+            className={`nav-link rounded-pill px-4 fw-medium ${activeTab === "storefront" ? "active bg-primary-custom text-white" : "admin-tab-idle"}`}
             onClick={() => setActiveTab("storefront")}
           >
             <i className="bi bi-sliders me-2"></i>

@@ -1,3 +1,5 @@
+import { escapeHtml, sanitizeUrl } from "../utils/sanitize";
+
 export const ORDER_STATUS_FLOW = [
   "pending",
   "confirmed",
@@ -153,14 +155,15 @@ export function buildTransactionalEmail(order, status, language = "en") {
   const dir = isArabic ? "rtl" : "ltr";
 
   const rows = items.map((item) => {
-    const name = isArabic ? item.nameAr || item.name : item.name;
-    const qty = Number(item.qty || item.quantity || 1);
+    const name = escapeHtml(isArabic ? item.nameAr || item.name : item.name);
+    const qty = Math.max(1, Number(item.qty || item.quantity || 1));
     const price = Number(item.price || item.sellPrice || 0) * qty;
+    const safeImg = sanitizeUrl(item.image);
     return `
       <tr>
         <td style="padding:12px 0;border-bottom:1px solid #e5e7eb;">
-          ${item.image ? `<img src="${item.image}" alt="" width="48" height="48" style="object-fit:cover;border-radius:10px;margin-inline-end:12px;vertical-align:middle;">` : ""}
-          <strong>${name || ""}</strong>
+          ${safeImg ? `<img src="${escapeHtml(safeImg)}" alt="" width="48" height="48" style="object-fit:cover;border-radius:10px;margin-inline-end:12px;vertical-align:middle;">` : ""}
+          <strong>${name}</strong>
         </td>
         <td style="padding:12px 0;border-bottom:1px solid #e5e7eb;text-align:center;">${qty}</td>
         <td style="padding:12px 0;border-bottom:1px solid #e5e7eb;text-align:end;">${price.toLocaleString(isArabic ? "ar-EG" : "en-EG")} ${currency}</td>
@@ -172,31 +175,36 @@ export function buildTransactionalEmail(order, status, language = "en") {
     const completed = step.completed;
     return `
       <li style="margin:0 0 10px;color:${completed ? "#111827" : "#9ca3af"};">
-        <strong>${getStatusLabel(step.status, language)}</strong>
-        ${step.completedAt ? `<span style="display:block;font-size:12px;color:#6b7280;">${new Date(step.completedAt).toLocaleString(isArabic ? "ar-EG" : "en-EG")}</span>` : ""}
+        <strong>${escapeHtml(getStatusLabel(step.status, language))}</strong>
+        ${step.completedAt ? `<span style="display:block;font-size:12px;color:#6b7280;">${escapeHtml(new Date(step.completedAt).toLocaleString(isArabic ? "ar-EG" : "en-EG"))}</span>` : ""}
       </li>
     `;
   }).join("");
 
+  const safeCustomerName = escapeHtml(order.customerName || "");
+  const safeOrderLabel = escapeHtml(orderLabel);
+  const safeAddress = escapeHtml(order.address || "");
+  const safePaymentMethod = escapeHtml(order.paymentMethod || (isArabic ? "الدفع عند الاستلام" : "Cash on delivery"));
+
   const intro = isArabic
-    ? `مرحباً ${order.customerName || ""}، هذه آخر حالة لطلبك.`
-    : `Hi ${order.customerName || "there"}, here is the latest update for your order.`;
+    ? `مرحباً ${safeCustomerName}، هذه آخر حالة لطلبك.`
+    : `Hi ${safeCustomerName || "there"}, here is the latest update for your order.`;
 
   return {
     to: order.email,
     message: {
       subject: `Veltrix | ${subject} | ${orderLabel}`,
       html: `
-        <div dir="${dir}" style="margin:0;background:#f8fafc;padding:24px;font-family:Arial,sans-serif;color:#111827;">
-          <div style="max-width:680px;margin:auto;background:#ffffff;border-radius:20px;overflow:hidden;border:1px solid #e5e7eb;">
-            <div style="padding:28px;background:linear-gradient(135deg,#0f172a,#312e81);color:#ffffff;">
+        <div dir="${dir}" style="margin:0;background:#f7f6f2;padding:24px;font-family:Arial,sans-serif;color:#1c2430;">
+          <div style="max-width:680px;margin:auto;background:#ffffff;border-radius:20px;overflow:hidden;border:1px solid #e6e3dc;">
+            <div style="padding:28px;background:linear-gradient(135deg,#10232a,#13363f);color:#ffffff;">
               <div style="font-size:22px;font-weight:800;letter-spacing:.3px;">Veltrix</div>
-              <p style="margin:14px 0 0;color:#e0e7ff;">${intro}</p>
+              <p style="margin:14px 0 0;color:#ccfbf1;">${intro}</p>
             </div>
             <div style="padding:28px;">
-              <p style="margin:0 0 8px;color:#6b7280;">${isArabic ? "رقم التتبع" : "Tracking number"}</p>
-              <h2 style="margin:0 0 16px;font-size:28px;">${orderLabel}</h2>
-              <div style="display:inline-block;border-radius:999px;padding:8px 14px;background:#eef2ff;color:#4338ca;font-weight:700;">${statusLabel}</div>
+              <p style="margin:0 0 8px;color:#5f6b7a;">${isArabic ? "رقم التتبع" : "Tracking number"}</p>
+              <h2 style="margin:0 0 16px;font-size:28px;">${safeOrderLabel}</h2>
+              <div style="display:inline-block;border-radius:999px;padding:8px 14px;background:#f0fdfa;color:#0f766e;font-weight:700;">${escapeHtml(statusLabel)}</div>
               <h3 style="margin:28px 0 12px;">${isArabic ? "ملخص الطلب" : "Order summary"}</h3>
               <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;">
                 <tbody>${rows}</tbody>
@@ -204,13 +212,13 @@ export function buildTransactionalEmail(order, status, language = "en") {
               <p style="text-align:end;font-size:20px;font-weight:800;margin:18px 0;">${Number(order.totalPrice || 0).toLocaleString(isArabic ? "ar-EG" : "en-EG")} ${currency}</p>
               <h3 style="margin:28px 0 12px;">${isArabic ? "مسار الطلب" : "Order timeline"}</h3>
               <ol style="padding-inline-start:22px;margin:0;">${timeline}</ol>
-              <div style="margin-top:28px;padding:16px;background:#f8fafc;border-radius:14px;color:#475569;">
+              <div style="margin-top:28px;padding:16px;background:#f7f6f2;border-radius:14px;color:#475569;">
                 <strong>${isArabic ? "عنوان الشحن" : "Shipping address"}</strong>
-                <div>${order.address || ""}</div>
-                <div>${isArabic ? "طريقة الدفع: الدفع عند الاستلام" : "Payment method: Cash on delivery"}</div>
+                <div>${safeAddress}</div>
+                <div>${isArabic ? "طريقة الدفع" : "Payment method"}: ${safePaymentMethod}</div>
               </div>
             </div>
-            <div style="padding:20px 28px;background:#f1f5f9;color:#64748b;font-size:13px;">
+            <div style="padding:20px 28px;background:#f1efe9;color:#5f6b7a;font-size:13px;">
               ${isArabic ? "شكراً لتسوقك مع Veltrix." : "Thanks for shopping with Veltrix."}
             </div>
           </div>

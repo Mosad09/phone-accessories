@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { subscribeToNewsletter } from "../services/firestoreService";
 import BrandLogo from "./BrandLogo";
 import { usePwaInstall } from "../hooks/usePwaInstall";
+import { sanitizeUrl } from "../utils/sanitize";
 
 function Footer({
   config,
@@ -35,6 +36,9 @@ function Footer({
     : config.newsletterDescEn;
   const copyrightText = isArabic ? (config.copyrightAr || config.copyrightEn) : config.copyrightEn;
   const whatsappClean = String(config.whatsappNumber || "201125522130").replace(/[^\d]/g, "");
+  const safeFacebookUrl = sanitizeUrl(config.facebookUrl);
+  const safeInstagramUrl = sanitizeUrl(config.instagramUrl);
+  const safeTiktokUrl = sanitizeUrl(config.tiktokUrl);
 
   const handleSubscribe = async (e) => {
     e.preventDefault();
@@ -95,13 +99,13 @@ function Footer({
             {config.phoneDisplay && (
               <p className="footer-location mb-2">
                 <i className="bi bi-telephone me-1" aria-hidden="true"></i>
-                <span dir="ltr">{config.phoneDisplay}</span>
+                <bdi dir="ltr">{config.phoneDisplay}</bdi>
               </p>
             )}
             {config.supportEmail && (
               <p className="footer-location mb-3">
                 <i className="bi bi-envelope me-1" aria-hidden="true"></i>
-                {config.supportEmail}
+                <bdi dir="ltr">{config.supportEmail}</bdi>
               </p>
             )}
             <div className="footer-actions-row d-flex flex-wrap gap-2 align-items-center">
@@ -133,20 +137,20 @@ function Footer({
                 </button>
               )}
             </div>
-            {(config.facebookUrl || config.instagramUrl || config.tiktokUrl) && (
+            {(safeFacebookUrl || safeInstagramUrl || safeTiktokUrl) && (
               <div className="d-flex gap-2 mt-3">
-                {config.facebookUrl && (
-                  <a href={config.facebookUrl} target="_blank" rel="noopener noreferrer" className="footer-social-btn" aria-label="Facebook">
+                {safeFacebookUrl && (
+                  <a href={safeFacebookUrl} target="_blank" rel="noopener noreferrer" className="footer-social-btn" aria-label="Facebook">
                     <i className="bi bi-facebook"></i>
                   </a>
                 )}
-                {config.instagramUrl && (
-                  <a href={config.instagramUrl} target="_blank" rel="noopener noreferrer" className="footer-social-btn" aria-label="Instagram">
+                {safeInstagramUrl && (
+                  <a href={safeInstagramUrl} target="_blank" rel="noopener noreferrer" className="footer-social-btn" aria-label="Instagram">
                     <i className="bi bi-instagram"></i>
                   </a>
                 )}
-                {config.tiktokUrl && (
-                  <a href={config.tiktokUrl} target="_blank" rel="noopener noreferrer" className="footer-social-btn" aria-label="TikTok">
+                {safeTiktokUrl && (
+                  <a href={safeTiktokUrl} target="_blank" rel="noopener noreferrer" className="footer-social-btn" aria-label="TikTok">
                     <i className="bi bi-tiktok"></i>
                   </a>
                 )}

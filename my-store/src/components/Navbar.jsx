@@ -641,7 +641,7 @@ function Navbar({
                     }}
                   >
                     {t("notifications.view_orders")}
-                    <i className="bi bi-arrow-right ms-1"></i>
+                    <i className="bi bi-arrow-right ms-1 rtl-flip"></i>
                   </button>
                 </div>
               )}

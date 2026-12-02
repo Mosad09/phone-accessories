@@ -1,5 +1,5 @@
-import { useState, useEffect, useRef } from "react";
-import { useNavigate } from "react-router-dom";
+import { memo, useState, useEffect, useRef } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import { toTitleCase } from "../utils/textUtils";
 import { useTranslation } from "react-i18next";
 import { getLocalizedField } from "../utils/localization";
@@ -72,33 +72,23 @@ function ProductCard({
     navigate(`/product/${product.id}`);
   };
 
-  const handleCardKeyDown = (e) => {
-    if (e.key === "Enter" || e.key === " ") {
-      e.preventDefault();
-      openProductDetails();
-    }
-  };
-
   const localizedName = toTitleCase(getLocalizedField(product, "name"));
   const localizedCategory = getLocalizedField(product, "category");
   const localizedDetails = getLocalizedField(product, "description") || getLocalizedField(product, "details");
 
   return (
     <div className="col-6 col-sm-6 col-md-4 col-lg-3 mb-3 mb-md-4">
-      <div
+      <article
         className={`product-card ${!inStock ? "is-out-of-stock" : ""}`}
         ref={cardRef}
-        role="link"
-        tabIndex={0}
         onClick={openProductDetails}
-        onKeyDown={handleCardKeyDown}
         style={{ cursor: "pointer" }}
       >
         <div className="product-img-wrapper">
           {/* Top-left Status Badges */}
           <div className="product-card-badges">
             {onSale && (
-              <span className="product-sale-badge">-{discountPercent}%</span>
+              <span className="product-sale-badge tabular-nums">-{discountPercent}%</span>
             )}
             {product.featured && (
               <span className="product-featured-badge">
@@ -144,6 +134,7 @@ function ProductCard({
             src={product.image}
             alt={localizedName}
             loading="lazy"
+            decoding="async"
             className="product-img img-fluid"
           />
 
@@ -165,7 +156,13 @@ function ProductCard({
 
         <div className="product-info p-3">
           <h5 className="product-title fw-bold" title={localizedName}>
-            {localizedName}
+            <Link
+              to={`/product/${product.id}`}
+              className="product-card-title-link"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {localizedName}
+            </Link>
           </h5>
 
           {localizedCategory && (
@@ -181,7 +178,7 @@ function ProductCard({
           )}
 
           <div className="mt-auto d-flex align-items-center justify-content-between pt-3 price-row">
-            <div className="product-price-stack">
+            <div className="product-price-stack tabular-nums">
               <span className="product-price mb-0">
                 {t("navbar.currency")} {formatPrice(effectivePrice, i18n.language)}
               </span>
@@ -219,9 +216,10 @@ function ProductCard({
         <div className={`cart-toast ${toast.show ? "show" : ""}`}>
           {toast.message}
         </div>
-      </div>
+      </article>
     </div>
   );
 }
 
-export default ProductCard;
+const MemoizedProductCard = memo(ProductCard);
+export default MemoizedProductCard;
