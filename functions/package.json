@@ -1,0 +1,10 @@
+﻿{
+  "name": "veltrix-functions",
+  "description": "Server-side security functions for Veltrix Store (Checkout, Promo Validation, Atomic Stock & Admin Claims)",
+  "engines": { "node": "20" },
+  "main": "index.js",
+  "dependencies": {
+    "firebase-admin": "^12.6.0",
+    "firebase-functions": "^6.0.1"
+  }
+}
