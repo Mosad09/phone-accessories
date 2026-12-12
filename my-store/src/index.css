@@ -5488,3 +5488,61 @@ body.dark-mode .admin-tab-idle:hover {
     justify-content: center;
   }
 }
+
+/* === Sticky Add-to-Cart Bar (Mobile PDP) === */
+.sticky-atc-bar {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .sticky-atc-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    position: fixed;
+    inset-inline: 0;
+    bottom: calc(62px + env(safe-area-inset-bottom, 0px));
+    z-index: 1035;
+    padding: 10px 14px;
+    background: var(--surface-color, #ffffff);
+    border-top: 1px solid var(--border-color, rgba(15, 23, 42, 0.1));
+    box-shadow: 0 -6px 20px rgba(0, 0, 0, 0.08);
+    transform: translateY(120%);
+    opacity: 0;
+    pointer-events: none;
+    transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+  }
+
+  .sticky-atc-bar.is-visible {
+    transform: translateY(0);
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  [data-theme="dark"] .sticky-atc-bar,
+  .dark-mode .sticky-atc-bar {
+    background: rgba(17, 22, 27, 0.96);
+    border-top-color: rgba(255, 255, 255, 0.1);
+  }
+
+  .sticky-atc-bar__info {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .sticky-atc-bar__title {
+    font-size: 0.8rem;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .sticky-atc-bar__price {
+    font-size: 0.95rem;
+    font-weight: 800;
+    color: var(--primary-color, #0d9488);
+  }
+}

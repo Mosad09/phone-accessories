@@ -133,6 +133,7 @@ function ProductDetailContent({
   const [ratingInput, setRatingInput] = useState(5);
   const [commentInput, setCommentInput] = useState("");
   const [submittingReview, setSubmittingReview] = useState(false);
+  const [showStickyAtc, setShowStickyAtc] = useState(false);
   const [recentIds] = useState(() => {
     try {
       const stored = JSON.parse(localStorage.getItem("recently_viewed_products") || "[]");
@@ -141,6 +142,13 @@ function ProductDetailContent({
       return [];
     }
   });
+
+  useEffect(() => {
+    const onScroll = () => setShowStickyAtc(window.scrollY > 380);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    onScroll();
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -839,6 +847,31 @@ function ProductDetailContent({
           </div>
         </section>
       )}
+
+      {/* Mobile Sticky Add-to-Cart Bar */}
+      <div className={`sticky-atc-bar ${showStickyAtc ? "is-visible" : ""}`}>
+        <div className="sticky-atc-bar__info">
+          <span className="sticky-atc-bar__title">{localizedName}</span>
+          <span className="sticky-atc-bar__price tabular-nums">
+            {t("navbar.currency")} {formatPrice(currentPrice, i18n.language)}
+          </span>
+        </div>
+        <button
+          type="button"
+          className="btn btn-primary-custom rounded-pill px-4 py-2 fw-bold text-nowrap d-flex align-items-center gap-2"
+          onClick={() => {
+            addToCart(product, quantity, {
+              selectedColor: effectiveColor,
+              selectedSize: effectiveSize,
+            });
+            setToast({ show: true, message: t("product.added_to_cart_toast") });
+          }}
+          disabled={!inStock}
+        >
+          <i className="bi bi-cart-plus"></i>
+          {inStock ? t("product.add_to_cart") : t("product.out_of_stock")}
+        </button>
+      </div>
 
       <div className={`cart-toast ${toast.show ? "show" : ""}`}>
         {toast.message}
