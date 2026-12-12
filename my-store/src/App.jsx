@@ -19,9 +19,10 @@ import CompareModal from "./components/CompareModal";
 import TrustBadges from "./components/TrustBadges";
 import Footer from "./components/Footer";
 import BackToTop from "./components/BackToTop";
+import MobileBottomNav from "./components/MobileBottomNav";
 import useUrlState from "./hooks/useUrlState";
 import { filterAndSort } from "./utils/searchEngine";
-import { auth } from "./utils/firebase";
+import { auth, handleGoogleRedirectResult } from "./utils/firebase";
 import { onAuthStateChanged } from "@firebase/auth";
 import Profile from "./components/Profile";
 import Orders from "./components/Orders";
@@ -62,7 +63,9 @@ function formatAddressForCheck(addr) {
   if (!addr) return "";
   if (typeof addr === "string") return addr;
   if (typeof addr === "object") {
-    return [addr.governorate, addr.city, addr.detail].filter(Boolean).join(", ");
+    return [addr.governorate, addr.city, addr.detail]
+      .filter(Boolean)
+      .join(", ");
   }
   return "";
 }
@@ -72,7 +75,9 @@ function App() {
   const routerNavigate = useNavigate();
 
   // ================= STATE =================
-  const [storeSettings, setStoreSettings] = useState(() => getCachedStoreSettings());
+  const [storeSettings, setStoreSettings] = useState(() =>
+    getCachedStoreSettings(),
+  );
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showMobileFilters, setShowMobileFilters] = useState(false);
@@ -87,7 +92,9 @@ function App() {
   const [quickViewProduct, setQuickViewProduct] = useState(null);
   const [compareItems, setCompareItems] = useState([]);
   const [showCompareModal, setShowCompareModal] = useState(false);
-  const [couponCode, setCouponCode] = useState(() => localStorage.getItem("veltrix_coupon") || "");
+  const [couponCode, setCouponCode] = useState(
+    () => localStorage.getItem("veltrix_coupon") || "",
+  );
 
   const { t, i18n } = useTranslation();
   const isArabic = i18n.language === "ar";
@@ -109,8 +116,12 @@ function App() {
       rafId = 0;
       if (!scrollBarRef.current) return;
       const scrollTop = window.scrollY;
-      const docHeight = document.documentElement.scrollHeight - window.innerHeight;
-      const pct = docHeight > 0 ? Math.min(100, Math.round((scrollTop / docHeight) * 100)) : 0;
+      const docHeight =
+        document.documentElement.scrollHeight - window.innerHeight;
+      const pct =
+        docHeight > 0
+          ? Math.min(100, Math.round((scrollTop / docHeight) * 100))
+          : 0;
       scrollBarRef.current.style.width = `${pct}%`;
     };
     const handleScroll = () => {
@@ -127,7 +138,9 @@ function App() {
   }, []);
 
   // ================= THEME STATE =================
-  const [theme, setTheme] = useState(() => localStorage.getItem("theme") || "light");
+  const [theme, setTheme] = useState(
+    () => localStorage.getItem("theme") || "light",
+  );
 
   useEffect(() => {
     if (theme === "dark") {
@@ -142,7 +155,9 @@ function App() {
     if (themeMeta) {
       themeMeta.setAttribute(
         "content",
-        theme === "dark" ? "#11161b" : storeSettings.theme?.primaryColor || "#0f766e"
+        theme === "dark"
+          ? "#11161b"
+          : storeSettings.theme?.primaryColor || "#0f766e",
       );
     }
   }, [theme, storeSettings.theme]);
@@ -177,7 +192,12 @@ function App() {
 
     setMeta('meta[name="description"]', "name", "description", desc);
     setMeta('meta[property="og:title"]', "property", "og:title", fullTitle);
-    setMeta('meta[property="og:description"]', "property", "og:description", desc);
+    setMeta(
+      'meta[property="og:description"]',
+      "property",
+      "og:description",
+      desc,
+    );
     setMeta('meta[property="og:url"]', "property", "og:url", canonicalUrl);
 
     let canonical = document.querySelector('link[rel="canonical"]');
@@ -187,15 +207,25 @@ function App() {
       document.head.appendChild(canonical);
     }
     canonical.setAttribute("href", canonicalUrl);
-  }, [location.pathname, storeSettings.brand, storeSettings.hero, storeSettings.footer, isArabic, t]);
+  }, [
+    location.pathname,
+    storeSettings.brand,
+    storeSettings.hero,
+    storeSettings.footer,
+    isArabic,
+    t,
+  ]);
 
   const toggleTheme = useCallback(() => {
     setTheme((prev) => (prev === "dark" ? "light" : "dark"));
   }, []);
 
-  const setCurrentPage = useCallback((page) => {
-    routerNavigate(`/${page === "home" ? "" : page}`);
-  }, [routerNavigate]);
+  const setCurrentPage = useCallback(
+    (page) => {
+      routerNavigate(`/${page === "home" ? "" : page}`);
+    },
+    [routerNavigate],
+  );
 
   const [cart, setCart] = useState(() => {
     try {
@@ -229,17 +259,24 @@ function App() {
 
   // ================= AUTH =================
   useEffect(() => {
+    handleGoogleRedirectResult();
     const unsub = onAuthStateChanged(auth, async (currentUser) => {
       setUser(currentUser);
       if (currentUser) {
         try {
           const syncedUser = await syncUser(currentUser);
           setDbUser(syncedUser);
-          const adminStatus = await isUserAdmin(currentUser.uid, currentUser.email);
+          const adminStatus = await isUserAdmin(
+            currentUser.uid,
+            currentUser.email,
+          );
           setIsAdmin(adminStatus);
         } catch (err) {
           console.error("Error syncing user:", err);
-          setDbUser({ name: currentUser.displayName, email: currentUser.email });
+          setDbUser({
+            name: currentUser.displayName,
+            email: currentUser.email,
+          });
           setIsAdmin(false);
         }
       } else {
@@ -261,7 +298,7 @@ function App() {
 
   const activeNotifications = useMemo(
     () => (user?.email ? notifications : []),
-    [user?.email, notifications]
+    [user?.email, notifications],
   );
 
   // ================= FETCH PRODUCTS FROM FIRESTORE =================
@@ -319,7 +356,7 @@ function App() {
     const labels = {};
     products.forEach((p) => {
       if (p.category) {
-        labels[p.category] = isArabic ? (p.categoryAr || p.category) : p.category;
+        labels[p.category] = isArabic ? p.categoryAr || p.category : p.category;
       }
     });
     return labels;
@@ -327,7 +364,9 @@ function App() {
 
   const priceRange = useMemo(() => {
     if (products.length === 0) return [0, 1000];
-    const prices = products.map((p) => getEffectivePrice(p)).filter((v) => v > 0);
+    const prices = products
+      .map((p) => getEffectivePrice(p))
+      .filter((v) => v > 0);
     if (prices.length === 0) return [0, 1000];
     return [Math.min(...prices), Math.max(...prices)];
   }, [products]);
@@ -359,7 +398,9 @@ function App() {
 
   const recentlyViewedIdsSnapshot = useMemo(() => {
     try {
-      return JSON.parse(localStorage.getItem("recently_viewed_products") || "[]");
+      return JSON.parse(
+        localStorage.getItem("recently_viewed_products") || "[]",
+      );
     } catch {
       return [];
     }
@@ -395,7 +436,10 @@ function App() {
     filters.onSaleOnly,
   ]);
 
-  const totalPages = Math.max(1, Math.ceil(filteredProducts.length / filters.perPage));
+  const totalPages = Math.max(
+    1,
+    Math.ceil(filteredProducts.length / filters.perPage),
+  );
   const safePage = Math.min(filters.page, totalPages);
 
   const paginatedProducts = useMemo(() => {
@@ -408,10 +452,18 @@ function App() {
 
   const addToCart = useCallback((product, quantity = 1, options = {}) => {
     const safeQuantity = Math.max(1, Number(quantity) || 1);
-    const maxStock = Number(product.stock) > 0 ? Number(product.stock) : Infinity;
-    const selectedColor = String(options.selectedColor || product.selectedColor || "").trim();
-    const selectedSize = String(options.selectedSize || product.selectedSize || "").trim();
-    const cartKey = buildCartItemKey(product.id, { selectedColor, selectedSize });
+    const maxStock =
+      Number(product.stock) > 0 ? Number(product.stock) : Infinity;
+    const selectedColor = String(
+      options.selectedColor || product.selectedColor || "",
+    ).trim();
+    const selectedSize = String(
+      options.selectedSize || product.selectedSize || "",
+    ).trim();
+    const cartKey = buildCartItemKey(product.id, {
+      selectedColor,
+      selectedSize,
+    });
 
     setCartPulse(true);
     setTimeout(() => setCartPulse(false), 300);
@@ -422,7 +474,7 @@ function App() {
         return prev.map((p) =>
           getCartItemKey(p) === cartKey
             ? { ...p, qty: Math.min(maxStock, p.qty + safeQuantity) }
-            : p
+            : p,
         );
       }
       return [
@@ -444,14 +496,16 @@ function App() {
       prev.map((p) =>
         getCartItemKey(p) === itemKeyOrId || p.id === itemKeyOrId
           ? { ...p, qty: safeQty }
-          : p
-      )
+          : p,
+      ),
     );
   }, []);
 
   const removeFromCart = useCallback((itemKeyOrId) => {
     setCart((prev) =>
-      prev.filter((p) => getCartItemKey(p) !== itemKeyOrId && p.id !== itemKeyOrId)
+      prev.filter(
+        (p) => getCartItemKey(p) !== itemKeyOrId && p.id !== itemKeyOrId,
+      ),
     );
   }, []);
 
@@ -489,13 +543,16 @@ function App() {
     });
   }, []);
 
-  const wishlistIdSet = useMemo(() => new Set(wishlist.map((p) => p.id)), [wishlist]);
-  const compareIdSet = useMemo(() => new Set(compareItems.map((item) => item.id)), [compareItems]);
-
-  const isInCompare = useCallback(
-    (id) => compareIdSet.has(id),
-    [compareIdSet]
+  const wishlistIdSet = useMemo(
+    () => new Set(wishlist.map((p) => p.id)),
+    [wishlist],
   );
+  const compareIdSet = useMemo(
+    () => new Set(compareItems.map((item) => item.id)),
+    [compareItems],
+  );
+
+  const isInCompare = useCallback((id) => compareIdSet.has(id), [compareIdSet]);
 
   // ================= CHECKOUT → FIRESTORE =================
   const handleOrderConfirmed = async (orderData) => {
@@ -508,7 +565,8 @@ function App() {
           orderData.address === existingAddressString;
 
         const updatedProfile = await updateUserProfile(user.uid, {
-          name: orderData.customerName || dbUser?.name || user.displayName || "",
+          name:
+            orderData.customerName || dbUser?.name || user.displayName || "",
           phone: orderData.phone || "",
           email: orderData.email || user.email || "",
           address: shouldPreserveStructuredAddress
@@ -542,36 +600,66 @@ function App() {
         : [...current, cat];
       updateFilters({ categories: updated });
     },
-    [filters.categories, updateFilters]
+    [filters.categories, updateFilters],
   );
 
   const handleSelectSingleCategory = useCallback(
     (cat) => {
       updateFilters({ categories: cat ? [cat] : [] });
     },
-    [updateFilters]
+    [updateFilters],
   );
 
   const handlePriceChange = useCallback(
     (min, max) => updateFilters({ minPrice: min, maxPrice: max }),
-    [updateFilters]
+    [updateFilters],
   );
 
-  const handleSortChange = useCallback((sort) => updateFilters({ sort }), [updateFilters]);
-  const handleSearchChange = useCallback((search) => updateFilters({ search }), [updateFilters]);
-  const handleToggleInStock = useCallback((next) => updateFilters({ inStockOnly: Boolean(next) }), [updateFilters]);
-  const handleToggleOnSale = useCallback((next) => updateFilters({ onSaleOnly: Boolean(next) }), [updateFilters]);
-  const handlePageChange = useCallback((page) => updateFilters({ page }), [updateFilters]);
-  const handlePerPageChange = useCallback((perPage) => updateFilters({ perPage }), [updateFilters]);
+  const handleSortChange = useCallback(
+    (sort) => updateFilters({ sort }),
+    [updateFilters],
+  );
+  const handleSearchChange = useCallback(
+    (search) => updateFilters({ search }),
+    [updateFilters],
+  );
+  const handleToggleInStock = useCallback(
+    (next) => updateFilters({ inStockOnly: Boolean(next) }),
+    [updateFilters],
+  );
+  const handleToggleOnSale = useCallback(
+    (next) => updateFilters({ onSaleOnly: Boolean(next) }),
+    [updateFilters],
+  );
+  const handlePageChange = useCallback(
+    (page) => updateFilters({ page }),
+    [updateFilters],
+  );
+  const handlePerPageChange = useCallback(
+    (perPage) => updateFilters({ perPage }),
+    [updateFilters],
+  );
 
   const handleRemoveCategory = useCallback(
-    (cat) => updateFilters({ categories: filters.categories.filter((c) => c !== cat) }),
-    [filters.categories, updateFilters]
+    (cat) =>
+      updateFilters({
+        categories: filters.categories.filter((c) => c !== cat),
+      }),
+    [filters.categories, updateFilters],
   );
 
-  const handleClearPrice = useCallback(() => updateFilters({ minPrice: 0, maxPrice: Infinity }), [updateFilters]);
-  const handleClearSearch = useCallback(() => updateFilters({ search: "" }), [updateFilters]);
-  const handleClearSort = useCallback(() => updateFilters({ sort: "default" }), [updateFilters]);
+  const handleClearPrice = useCallback(
+    () => updateFilters({ minPrice: 0, maxPrice: Infinity }),
+    [updateFilters],
+  );
+  const handleClearSearch = useCallback(
+    () => updateFilters({ search: "" }),
+    [updateFilters],
+  );
+  const handleClearSort = useCallback(
+    () => updateFilters({ sort: "default" }),
+    [updateFilters],
+  );
 
   const hasActiveFilters =
     filters.categories.length > 0 ||
@@ -583,12 +671,22 @@ function App() {
     (filters.sort && filters.sort !== "default");
 
   const heroCfg = storeSettings.hero || {};
-  const heroTitle = isArabic ? heroCfg.titleAr || heroCfg.titleEn : heroCfg.titleEn;
-  const heroKicker = isArabic ? heroCfg.kickerAr || heroCfg.kickerEn : heroCfg.kickerEn;
-  const heroSlogan = isArabic ? heroCfg.sloganAr || heroCfg.sloganEn : heroCfg.sloganEn;
+  const heroTitle = isArabic
+    ? heroCfg.titleAr || heroCfg.titleEn
+    : heroCfg.titleEn;
+  const heroKicker = isArabic
+    ? heroCfg.kickerAr || heroCfg.kickerEn
+    : heroCfg.kickerEn;
+  const heroSlogan = isArabic
+    ? heroCfg.sloganAr || heroCfg.sloganEn
+    : heroCfg.sloganEn;
   const heroDesc = isArabic ? heroCfg.descAr || heroCfg.descEn : heroCfg.descEn;
-  const shopCta = isArabic ? heroCfg.shopCtaAr || t("app.shop_now") : heroCfg.shopCtaEn || t("app.shop_now");
-  const trackCta = isArabic ? heroCfg.trackCtaAr || t("app.track_order") : heroCfg.trackCtaEn || t("app.track_order");
+  const shopCta = isArabic
+    ? heroCfg.shopCtaAr || t("app.shop_now")
+    : heroCfg.shopCtaEn || t("app.shop_now");
+  const trackCta = isArabic
+    ? heroCfg.trackCtaAr || t("app.track_order")
+    : heroCfg.trackCtaEn || t("app.track_order");
 
   const isTrustVisible =
     storeSettings.trustBadges?.enabled !== false &&
@@ -637,9 +735,18 @@ function App() {
               </div>
               {heroCfg.showStatsStrip !== false && (
                 <div className="hero-stats-strip">
-                  <span><i className="bi bi-shield-check me-1"></i>{isArabic ? heroCfg.stat1Ar : heroCfg.stat1En}</span>
-                  <span><i className="bi bi-lightning-charge me-1"></i>{isArabic ? heroCfg.stat2Ar : heroCfg.stat2En}</span>
-                  <span><i className="bi bi-cash-coin me-1"></i>{isArabic ? heroCfg.stat3Ar : heroCfg.stat3En}</span>
+                  <span>
+                    <i className="bi bi-shield-check me-1"></i>
+                    {isArabic ? heroCfg.stat1Ar : heroCfg.stat1En}
+                  </span>
+                  <span>
+                    <i className="bi bi-lightning-charge me-1"></i>
+                    {isArabic ? heroCfg.stat2Ar : heroCfg.stat2En}
+                  </span>
+                  <span>
+                    <i className="bi bi-cash-coin me-1"></i>
+                    {isArabic ? heroCfg.stat3Ar : heroCfg.stat3En}
+                  </span>
                 </div>
               )}
             </div>
@@ -656,18 +763,29 @@ function App() {
                 role="link"
                 tabIndex={0}
               >
-                <span className="hero-product-label">{t("app.featured_product")}</span>
+                <span className="hero-product-label">
+                  {t("app.featured_product")}
+                </span>
                 <img
                   src={featuredProduct.image}
-                  alt={getLocalizedField(featuredProduct, "name") || featuredProduct.name}
+                  alt={
+                    getLocalizedField(featuredProduct, "name") ||
+                    featuredProduct.name
+                  }
                   decoding="async"
                   fetchPriority="high"
                 />
                 <div className="hero-product-meta">
-                  <strong>{getLocalizedField(featuredProduct, "name") || featuredProduct.name}</strong>
+                  <strong>
+                    {getLocalizedField(featuredProduct, "name") ||
+                      featuredProduct.name}
+                  </strong>
                   <span className="tabular-nums">
                     {t("navbar.currency")}{" "}
-                    {formatPrice(getEffectivePrice(featuredProduct), i18n.language)}
+                    {formatPrice(
+                      getEffectivePrice(featuredProduct),
+                      i18n.language,
+                    )}
                   </span>
                 </div>
               </div>
@@ -678,7 +796,11 @@ function App() {
       case "categories":
         if (categories.length === 0) return null;
         return (
-          <section key="categories" className="category-strip-section" aria-label={t("app.browse_categories")}>
+          <section
+            key="categories"
+            className="category-strip-section"
+            aria-label={t("app.browse_categories")}
+          >
             <div className="category-pills-scroll">
               <button
                 type="button"
@@ -699,7 +821,9 @@ function App() {
                     onClick={() => handleCategoryToggle(cat)}
                   >
                     {categoryLabels[cat] || cat}
-                    <span className="pill-count">{productCounts[cat] || 0}</span>
+                    <span className="pill-count">
+                      {productCounts[cat] || 0}
+                    </span>
                   </button>
                 );
               })}
@@ -724,15 +848,21 @@ function App() {
             <div className="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
               <div>
                 <h4 className="fw-bold mb-0 d-flex align-items-center gap-2">
-                  <span className="flash-deals-icon"><i className="bi bi-lightning-fill"></i></span>
+                  <span className="flash-deals-icon">
+                    <i className="bi bi-lightning-fill"></i>
+                  </span>
                   {t("app.flash_deals")}
                 </h4>
-                <small className="text-muted-custom">{t("app.flash_deals_sub")}</small>
+                <small className="text-muted-custom">
+                  {t("app.flash_deals_sub")}
+                </small>
               </div>
               <button
                 type="button"
                 className="btn btn-sm btn-outline-primary-custom rounded-pill px-3"
-                onClick={() => updateFilters({ onSaleOnly: true, sort: "discount" })}
+                onClick={() =>
+                  updateFilters({ onSaleOnly: true, sort: "discount" })
+                }
               >
                 {t("app.view_details")}
                 <i className="bi bi-arrow-right ms-1 rtl-flip"></i>
@@ -753,7 +883,9 @@ function App() {
                   role="link"
                   tabIndex={0}
                 >
-                  <span className="product-sale-badge tabular-nums">-{getDiscountPercent(deal)}%</span>
+                  <span className="product-sale-badge tabular-nums">
+                    -{getDiscountPercent(deal)}%
+                  </span>
                   <img
                     src={deal.image}
                     alt={getLocalizedField(deal, "name")}
@@ -767,7 +899,8 @@ function App() {
                     </h6>
                     <div className="d-flex align-items-baseline gap-2 flex-wrap tabular-nums">
                       <span className="fw-bold text-success">
-                        {t("navbar.currency")} {formatPrice(getEffectivePrice(deal), i18n.language)}
+                        {t("navbar.currency")}{" "}
+                        {formatPrice(getEffectivePrice(deal), i18n.language)}
                       </span>
                       <small className="text-muted-custom text-decoration-line-through">
                         {formatPrice(getOriginalPrice(deal), i18n.language)}
@@ -829,7 +962,10 @@ function App() {
               {loading ? (
                 <div className="row">
                   {[...Array(8)].map((_, i) => (
-                    <div key={i} className="col-6 col-sm-6 col-md-4 col-lg-4 mb-3 mb-md-4">
+                    <div
+                      key={i}
+                      className="col-6 col-sm-6 col-md-4 col-lg-4 mb-3 mb-md-4"
+                    >
                       <div className="skeleton skeleton-card"></div>
                     </div>
                   ))}
@@ -838,11 +974,22 @@ function App() {
                 <>
                   {paginatedProducts.length === 0 ? (
                     <div className="text-center py-5">
-                      <i className="bi bi-search text-muted-custom" style={{ fontSize: "3rem" }}></i>
-                      <h4 className="mt-3 text-muted-custom">{t("app.no_products")}</h4>
-                      <p className="text-muted-custom opacity-75">{t("app.try_adjusting")}</p>
+                      <i
+                        className="bi bi-search text-muted-custom"
+                        style={{ fontSize: "3rem" }}
+                      ></i>
+                      <h4 className="mt-3 text-muted-custom">
+                        {t("app.no_products")}
+                      </h4>
+                      <p className="text-muted-custom opacity-75">
+                        {t("app.try_adjusting")}
+                      </p>
                       {hasActiveFilters && (
-                        <button type="button" className="btn btn-outline-custom mt-2" onClick={clearFilters}>
+                        <button
+                          type="button"
+                          className="btn btn-outline-custom mt-2"
+                          onClick={clearFilters}
+                        >
                           {t("app.clear_filters")}
                         </button>
                       )}
@@ -925,9 +1072,14 @@ function App() {
         cartCount={cart.reduce((sum, item) => sum + item.qty, 0)}
         wishlistCount={wishlist.length}
         notifications={activeNotifications}
-        notificationCount={activeNotifications.filter((notification) => !notification.read).length}
+        notificationCount={
+          activeNotifications.filter((notification) => !notification.read)
+            .length
+        }
         onMarkNotificationRead={markNotificationAsRead}
-        onMarkAllNotificationsRead={() => markAllNotificationsAsRead(activeNotifications)}
+        onMarkAllNotificationsRead={() =>
+          markAllNotificationsAsRead(activeNotifications)
+        }
         brand={storeSettings.brand}
         onShowInstallGuide={() => setShowInstallGuide(true)}
         search={filters.search}
@@ -990,7 +1142,10 @@ function App() {
             element={
               isAuthChecking ? (
                 <div className="container py-5 text-center">
-                  <div className="spinner-border text-primary-custom" role="status">
+                  <div
+                    className="spinner-border text-primary-custom"
+                    role="status"
+                  >
                     <span className="visually-hidden">{t("app.loading")}</span>
                   </div>
                 </div>
@@ -1001,7 +1156,9 @@ function App() {
                   <div className="container py-5 text-center">
                     <i className="bi bi-shield-lock fs-1 text-muted-custom"></i>
                     <h3 className="mt-3">{t("app.admin_required")}</h3>
-                    <p className="text-muted-custom mb-4">{t("app.admin_permission_denied")}</p>
+                    <p className="text-muted-custom mb-4">
+                      {t("app.admin_permission_denied")}
+                    </p>
                     <button
                       type="button"
                       className="btn btn-primary-custom rounded-pill px-4"
@@ -1014,7 +1171,11 @@ function App() {
               ) : currentPage === "profile" ? (
                 <Profile user={user} dbUser={dbUser} setDbUser={setDbUser} />
               ) : currentPage === "orders" ? (
-                <Orders user={user} navigate={setCurrentPage} addToCart={addToCart} />
+                <Orders
+                  user={user}
+                  navigate={setCurrentPage}
+                  addToCart={addToCart}
+                />
               ) : currentPage === "cart" ? (
                 <CartPage
                   cart={cart}
@@ -1042,12 +1203,20 @@ function App() {
                 <>
                   {storeSettings.sections.map((section) =>
                     section.id === "trust" ? (
-                      isTrustVisible ? <TrustBadges key="trust-inline" config={storeSettings.trustBadges} /> : null
+                      isTrustVisible ? (
+                        <TrustBadges
+                          key="trust-inline"
+                          config={storeSettings.trustBadges}
+                        />
+                      ) : null
                     ) : (
-                      <div key={`wrap-${section.id}`} className="container mt-3 mt-md-4 home-page-block">
+                      <div
+                        key={`wrap-${section.id}`}
+                        className="container mt-3 mt-md-4 home-page-block"
+                      >
                         {renderHomeSection(section)}
                       </div>
-                    )
+                    ),
                   )}
                 </>
               )
@@ -1068,13 +1237,19 @@ function App() {
           categoryLabels={categoryLabels}
           navigate={setCurrentPage}
           onSelectCategory={handleSelectSingleCategory}
-          onFilterDeals={() => updateFilters({ onSaleOnly: true, sort: "discount" })}
+          onFilterDeals={() =>
+            updateFilters({ onSaleOnly: true, sort: "discount" })
+          }
           onShowInstallGuide={() => setShowInstallGuide(true)}
         />
       )}
 
       {compareItems.length > 0 && (
-        <div className="compare-floating-bar" role="region" aria-label={t("compare.title")}>
+        <div
+          className="compare-floating-bar"
+          role="region"
+          aria-label={t("compare.title")}
+        >
           <div className="container compare-floating-inner">
             <div className="d-flex align-items-center gap-2 overflow-auto">
               <span className="fw-semibold small text-nowrap">
@@ -1083,8 +1258,17 @@ function App() {
               <div className="d-flex gap-2">
                 {compareItems.map((item) => (
                   <div key={item.id} className="compare-tray-thumb">
-                    <img src={item.image} alt="" loading="lazy" decoding="async" />
-                    <button type="button" onClick={() => toggleCompare(item)} aria-label={t("cart.remove")}>
+                    <img
+                      src={item.image}
+                      alt=""
+                      loading="lazy"
+                      decoding="async"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => toggleCompare(item)}
+                      aria-label={t("cart.remove")}
+                    >
                       <i className="bi bi-x"></i>
                     </button>
                   </div>
@@ -1092,7 +1276,11 @@ function App() {
               </div>
             </div>
             <div className="d-flex gap-2 flex-shrink-0">
-              <button type="button" className="btn btn-sm btn-outline-light rounded-pill px-3" onClick={() => setCompareItems([])}>
+              <button
+                type="button"
+                className="btn btn-sm btn-outline-light rounded-pill px-3"
+                onClick={() => setCompareItems([])}
+              >
                 {t("compare.clear")}
               </button>
               <button
@@ -1122,47 +1310,82 @@ function App() {
         isOpen={showCompareModal}
         onClose={() => setShowCompareModal(false)}
         items={compareItems}
-        onRemove={(id) => setCompareItems((prev) => prev.filter((item) => item.id !== id))}
+        onRemove={(id) =>
+          setCompareItems((prev) => prev.filter((item) => item.id !== id))
+        }
         addToCart={addToCart}
       />
 
-      {showInstallGuide && createPortal(
-        <div className="checkout-modal-overlay" onClick={() => setShowInstallGuide(false)}>
-          <div className="checkout-modal p-4" style={{ maxWidth: 440 }} onClick={(e) => e.stopPropagation()}>
-            <div className="d-flex justify-content-between align-items-center mb-3">
-              <h5 className="fw-bold mb-0">
-                <i className="bi bi-phone text-primary-custom me-2"></i>
-                {t("footer.install_ios_title")}
-              </h5>
-              <button
-                type="button"
-                className="btn-close"
-                aria-label={t("product.close", { defaultValue: "Close" })}
-                onClick={() => setShowInstallGuide(false)}
-              ></button>
+      {showInstallGuide &&
+        createPortal(
+          <div
+            className="checkout-modal-overlay"
+            onClick={() => setShowInstallGuide(false)}
+          >
+            <div
+              className="checkout-modal p-4"
+              style={{ maxWidth: 440 }}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="d-flex justify-content-between align-items-center mb-3">
+                <h5 className="fw-bold mb-0">
+                  <i className="bi bi-phone text-primary-custom me-2"></i>
+                  {t("footer.install_ios_title")}
+                </h5>
+                <button
+                  type="button"
+                  className="btn-close"
+                  aria-label={t("product.close", { defaultValue: "Close" })}
+                  onClick={() => setShowInstallGuide(false)}
+                ></button>
+              </div>
+              <p className="small text-muted-custom mb-3">
+                {t("footer.install_ios_desc")}
+              </p>
+              <div className="p-3 rounded-3 border install-guide-box mb-3 small">
+                <div className="fw-bold mb-1">
+                  <i className="bi bi-apple me-1"></i> iPhone (Safari):
+                </div>
+                <ol className="mb-0 ps-3">
+                  <li>
+                    Tap the <strong>Share</strong> icon (
+                    <i className="bi bi-box-arrow-up"></i>) at the bottom bar.
+                  </li>
+                  <li>
+                    Tap <strong>Add to Home Screen</strong>.
+                  </li>
+                  <li>
+                    Tap <strong>Add</strong> in the top-right corner.
+                  </li>
+                </ol>
+              </div>
+              <div className="p-3 rounded-3 border install-guide-box small">
+                <div className="fw-bold mb-1">
+                  <i className="bi bi-android2 me-1"></i> Android (Chrome):
+                </div>
+                <ol className="mb-0 ps-3">
+                  <li>
+                    Tap <strong>⋮ Menu</strong> in Chrome.
+                  </li>
+                  <li>
+                    Tap <strong>Install app</strong> /{" "}
+                    <strong>Add to Home screen</strong>.
+                  </li>
+                </ol>
+              </div>
             </div>
-            <p className="small text-muted-custom mb-3">{t("footer.install_ios_desc")}</p>
-            <div className="p-3 rounded-3 border install-guide-box mb-3 small">
-              <div className="fw-bold mb-1"><i className="bi bi-apple me-1"></i> iPhone (Safari):</div>
-              <ol className="mb-0 ps-3">
-                <li>Tap the <strong>Share</strong> icon (<i className="bi bi-box-arrow-up"></i>) at the bottom bar.</li>
-                <li>Tap <strong>Add to Home Screen</strong>.</li>
-                <li>Tap <strong>Add</strong> in the top-right corner.</li>
-              </ol>
-            </div>
-            <div className="p-3 rounded-3 border install-guide-box small">
-              <div className="fw-bold mb-1"><i className="bi bi-android2 me-1"></i> Android (Chrome):</div>
-              <ol className="mb-0 ps-3">
-                <li>Tap <strong>⋮ Menu</strong> in Chrome.</li>
-                <li>Tap <strong>Install app</strong> / <strong>Add to Home screen</strong>.</li>
-              </ol>
-            </div>
-          </div>
-        </div>,
-        document.body
-      )}
+          </div>,
+          document.body,
+        )}
 
       <BackToTop hasCompareBar={compareItems.length > 0} />
+      {currentPage !== "admin" && (
+        <MobileBottomNav
+          cartCount={cart.reduce((sum, item) => sum + item.qty, 0)}
+          wishlistCount={wishlist.length}
+          user={user}
+        />
+      )}
     </div>
   );
 }
