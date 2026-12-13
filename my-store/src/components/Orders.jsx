@@ -117,21 +117,21 @@ function Orders({ user, navigate, addToCart }) {
   }
 
   return (
-    <div className="container py-5">
-      <div className="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
+    <div className="container py-4 py-md-5">
+      <div className="d-flex flex-column flex-md-row justify-content-between align-items-stretch align-items-md-center mb-4 gap-3">
         <h2 className="mb-0 fw-bold">{t("orders.title")}</h2>
-        <div className="d-flex gap-2 flex-wrap">
+        <div className="d-flex flex-column flex-sm-row gap-2">
           <input
             type="search"
-            className="form-control form-control-sm"
-            style={{ minWidth: "220px" }}
+            className="form-control form-control-sm flex-grow-1"
+            style={{ minWidth: "200px" }}
             placeholder={t("orders.search_placeholder")}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
           />
           <select
             className="form-select form-select-sm"
-            style={{ width: "auto" }}
+            style={{ minWidth: "150px" }}
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
           >
@@ -173,27 +173,26 @@ function Orders({ user, navigate, addToCart }) {
 
             return (
               <div key={order.id || order.createdAt || idx} className="col-12 mb-4">
-                <div className="card shadow-sm border-0">
-                  <div className="card-header order-card-header bg-light d-flex justify-content-between align-items-center py-3 border-0">
-                    <div>
-                      <span className="text-muted-custom d-block" style={{ fontSize: "0.85rem" }}>
+                <div className="card shadow-sm border-0 overflow-hidden">
+                  <div className="card-header order-card-header bg-light d-flex justify-content-between align-items-center flex-wrap gap-2 py-3 border-0">
+                    <div className="min-w-0">
+                      <span className="text-muted-custom d-block" style={{ fontSize: "0.8rem" }}>
                         {t("orders.tracking_number")}
                       </span>
-                      <span className="fw-semibold tabular-nums">
+                      <span className="fw-semibold tabular-nums text-break">
                         <bdi dir="ltr">{orderLabel}</bdi>
                       </span>
                     </div>
-                    <div className="d-flex align-items-center gap-2 flex-wrap">
-                      <span className={`badge ${badgeClass} px-3 py-2 rounded-pill`}>
-                        <i className={`bi ${statusMeta.icon} me-1`}></i>
-                        {getStatusLabel(status, i18n.language)}
-                      </span>
-                    </div>
+                    <span className={`badge ${badgeClass} px-3 py-2 rounded-pill flex-shrink-0`}>
+                      <i className={`bi ${statusMeta.icon} me-1`}></i>
+                      {getStatusLabel(status, i18n.language)}
+                    </span>
                   </div>
-                  <div className="card-body">
+
+                  <div className="card-body p-3 p-md-4">
                     {order.customerName && (
                       <div className="mb-3 pb-3 border-bottom border-light">
-                        <div className="d-flex flex-wrap gap-3 order-contact-row" style={{ fontSize: "0.85rem" }}>
+                        <div className="d-flex flex-wrap gap-2 gap-md-3 order-contact-row" style={{ fontSize: "0.85rem" }}>
                           <span className="text-muted-custom"><i className="bi bi-person me-1"></i>{order.customerName}</span>
                           {order.phone && <span className="text-muted-custom"><i className="bi bi-telephone me-1"></i><bdi dir="ltr">{order.phone}</bdi></span>}
                           {order.address && <span className="text-muted-custom"><i className="bi bi-geo-alt me-1"></i>{order.address}</span>}
@@ -216,24 +215,34 @@ function Orders({ user, navigate, addToCart }) {
                     {items.map((item, itemIdx) => {
                       const unitPrice = getEffectivePrice(item);
                       return (
-                        <div key={itemIdx} className="d-flex align-items-center order-item-row mb-3 pb-3 border-bottom border-light">
-                          <img src={item.image} alt={getItemName(item)} width="50" height="50" loading="lazy" decoding="async" className="rounded object-fit-cover me-3" />
-                          <div className="flex-grow-1">
-                            <h6 className="mb-1">{getItemName(item)}</h6>
-                            <small className="text-muted-custom tabular-nums">
+                        <div key={itemIdx} className="d-flex align-items-center gap-3 order-item-row mb-3 pb-3 border-bottom border-light">
+                          <img
+                            src={item.image}
+                            alt={getItemName(item)}
+                            width="52"
+                            height="52"
+                            loading="lazy"
+                            decoding="async"
+                            className="rounded object-fit-cover flex-shrink-0"
+                          />
+                          <div className="flex-grow-1 min-w-0">
+                            <h6 className="mb-1 text-truncate" title={getItemName(item)} style={{ fontSize: "0.95rem" }}>
+                              {getItemName(item)}
+                            </h6>
+                            <small className="text-muted-custom tabular-nums d-block">
                               {t("orders.qty")}: {item.qty}
                               {item.selectedColor ? ` · ${item.selectedColor}` : ""}
                               {item.selectedSize ? ` · ${item.selectedSize}` : ""}
                             </small>
                           </div>
-                          <div className="fw-semibold tabular-nums">
+                          <div className="fw-semibold tabular-nums text-nowrap flex-shrink-0 text-end">
                             {formatPrice(unitPrice * item.qty, i18n.language)} {t("navbar.currency")}
                           </div>
                         </div>
                       );
                     })}
 
-                    <div className="order-timeline mt-4" aria-label={t("orders.timeline")}>
+                    <div className="order-timeline mt-3 mt-md-4" aria-label={t("orders.timeline")}>
                       {timeline.map((step) => (
                         <div key={`${order.id}-${step.status}`} className={`order-timeline-step ${step.completed ? "completed" : ""}`}>
                           <span className="order-timeline-dot">
@@ -251,50 +260,54 @@ function Orders({ user, navigate, addToCart }) {
                       ))}
                     </div>
 
-                    <div className="d-flex justify-content-between align-items-center order-card-footer mt-4 flex-wrap gap-3">
-                      <div>
-                        <span className="text-muted-custom d-block" style={{ fontSize: "0.85rem" }}>
-                          {t("orders.date_placed")}
-                        </span>
-                        <span className="fw-medium">
-                          {order.createdAt
-                            ? new Date(order.createdAt).toLocaleDateString(i18n.language === "ar" ? "ar-EG" : "en-EG")
-                            : t("orders.just_now")}
-                        </span>
+                    <div className="order-card-footer mt-4 pt-3 border-top border-light d-flex flex-column gap-3">
+                      <div className="d-flex justify-content-between align-items-center gap-2">
+                        <div>
+                          <span className="text-muted-custom d-block" style={{ fontSize: "0.8rem" }}>
+                            {t("orders.date_placed")}
+                          </span>
+                          <span className="fw-medium small">
+                            {order.createdAt
+                              ? new Date(order.createdAt).toLocaleDateString(i18n.language === "ar" ? "ar-EG" : "en-EG")
+                              : t("orders.just_now")}
+                          </span>
+                        </div>
+
+                        <div className="text-end">
+                          <span className="text-muted-custom d-block" style={{ fontSize: "0.8rem" }}>
+                            {t("orders.total_amount")}
+                          </span>
+                          <span className="fs-5 fw-bold text-main tabular-nums">
+                            {formatPrice(order.totalPrice || 0, i18n.language)} {t("navbar.currency")}
+                          </span>
+                        </div>
                       </div>
 
-                      <div className="d-flex align-items-center gap-2 flex-wrap">
-                        {addToCart && items.length > 0 && (
-                          <button
-                            type="button"
-                            className="btn btn-sm btn-outline-primary-custom rounded-pill px-3"
-                            onClick={() => handleReorder(items)}
-                          >
-                            <i className="bi bi-arrow-repeat me-1"></i>
-                            {t("orders.reorder")}
-                          </button>
-                        )}
-                        {status === "pending" && order.id && (
-                          <button
-                            type="button"
-                            className="btn btn-sm btn-outline-danger rounded-pill px-3"
-                            disabled={cancellingId === order.id}
-                            onClick={() => handleCancelOrder(order.id)}
-                          >
-                            <i className="bi bi-x-circle me-1"></i>
-                            {t("orders.cancel_order")}
-                          </button>
-                        )}
-                      </div>
-
-                      <div className="text-end">
-                        <span className="text-muted-custom d-block" style={{ fontSize: "0.85rem" }}>
-                          {t("orders.total_amount")}
-                        </span>
-                        <span className="fs-5 fw-bold text-main tabular-nums">
-                          {formatPrice(order.totalPrice || 0, i18n.language)} {t("navbar.currency")}
-                        </span>
-                      </div>
+                      {((addToCart && items.length > 0) || (status === "pending" && order.id)) && (
+                        <div className="d-flex align-items-center gap-2 flex-wrap">
+                          {addToCart && items.length > 0 && (
+                            <button
+                              type="button"
+                              className="btn btn-sm btn-outline-primary-custom rounded-pill px-3 flex-grow-1 flex-sm-grow-0"
+                              onClick={() => handleReorder(items)}
+                            >
+                              <i className="bi bi-arrow-repeat me-1"></i>
+                              {t("orders.reorder")}
+                            </button>
+                          )}
+                          {status === "pending" && order.id && (
+                            <button
+                              type="button"
+                              className="btn btn-sm btn-outline-danger rounded-pill px-3 flex-grow-1 flex-sm-grow-0"
+                              disabled={cancellingId === order.id}
+                              onClick={() => handleCancelOrder(order.id)}
+                            >
+                              <i className="bi bi-x-circle me-1"></i>
+                              {t("orders.cancel_order")}
+                            </button>
+                          )}
+                        </div>
+                      )}
                     </div>
                   </div>
                 </div>

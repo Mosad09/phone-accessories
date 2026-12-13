@@ -5746,3 +5746,28 @@ body.dark-mode .admin-tab-idle:hover {
 .free-shipping-fill.is-free {
   background: linear-gradient(90deg, #16a34a, #22c55e);
 }
+
+/* === Mobile UI Fixes: Hero Title Contrast, Notification Popover & BackToTop Offset === */
+.hero-section .hero-title,
+.premium-hero .hero-title {
+  color: #ffffff !important;
+}
+
+@media (max-width: 991.98px) {
+  .notification-popover {
+    position: fixed !important;
+    top: 120px !important;
+    left: 12px !important;
+    right: 12px !important;
+    width: auto !important;
+    max-width: calc(100vw - 24px) !important;
+    transform: none !important;
+    z-index: 1080 !important;
+  }
+
+  .back-to-top,
+  .back-to-top-btn,
+  button[aria-label*="top" i] {
+    bottom: 84px !important;
+  }
+}
