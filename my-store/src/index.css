@@ -5771,3 +5771,95 @@ body.dark-mode .admin-tab-idle:hover {
     bottom: 84px !important;
   }
 }
+
+/* === Phase 5: Global & Admin Micro-Interactions & Hover Polish === */
+button,
+.btn,
+.nav-link,
+.dropdown-item,
+.category-quick-pill,
+.device-chip,
+.variant-chip {
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+              background-color 0.18s ease,
+              border-color 0.18s ease,
+              box-shadow 0.2s ease,
+              color 0.18s ease !important;
+}
+
+.btn:hover:not(:disabled),
+.category-quick-pill:hover,
+.device-chip:hover,
+.variant-chip:hover {
+  transform: translateY(-1px);
+}
+
+.btn:active:not(:disabled),
+.category-quick-pill:active,
+.device-chip:active,
+.variant-chip:active {
+  transform: translateY(0) scale(0.98);
+}
+
+/* Admin Tabs & Sub-tabs */
+.admin-tabs button:hover,
+.admin-subtabs button:hover,
+[class*="admin"] .nav-pills .nav-link:hover,
+[class*="admin"] .btn-outline-secondary:hover {
+  border-color: rgba(20, 184, 166, 0.55) !important;
+  background-color: rgba(20, 184, 166, 0.1) !important;
+  transform: translateY(-1px);
+}
+
+/* Admin Cards, Section Rows & Theme Presets */
+.card,
+.admin-card,
+[class*="admin"] .rounded-3.border,
+[class*="admin"] .rounded-4.border {
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.card:hover,
+.admin-card:hover {
+  border-color: rgba(20, 184, 166, 0.28) !important;
+}
+
+/* Admin Table Rows */
+.table-hover tbody tr,
+.admin-table tbody tr {
+  transition: background-color 0.15s ease;
+}
+
+.table-hover tbody tr:hover,
+.admin-table tbody tr:hover {
+  background-color: rgba(20, 184, 166, 0.06) !important;
+}
+
+/* Inputs & Selects Focus Glow */
+.form-control:focus,
+.form-select:focus {
+  border-color: #14b8a6 !important;
+  box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.18) !important;
+}
+
+/* Navbar Icon Buttons & Dropdown Items */
+.cart-btn-nav:hover,
+.auth-button:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(20, 184, 166, 0.18);
+}
+
+.navbar-user-menu .dropdown-item:hover {
+  transform: translateX(3px);
+  background-color: rgba(20, 184, 166, 0.12) !important;
+}
+
+[dir="rtl"] .navbar-user-menu .dropdown-item:hover {
+  transform: translateX(-3px);
+}
+
+/* Danger / Delete Icon Buttons */
+.btn-outline-danger:hover,
+.btn-link.text-danger:hover {
+  transform: scale(1.06);
+}

@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback } from "react";
+﻿import { useState, useEffect, useRef, useCallback } from "react";
 import { createPortal } from "react-dom";
 import { getSuggestions } from "../utils/searchEngine";
 import { loginWithGoogle, logout } from "../utils/firebase";
@@ -274,7 +274,7 @@ function Navbar({
     navigate(page);
   };
 
-  const languageLabel = i18n.language === "ar" ? "EN" : "عربي";
+  const languageLabel = i18n.language === "ar" ? "EN" : "Ø¹Ø±Ø¨ÙŠ";
   const isArabic = i18n.language === "ar";
   const brandFirst = isArabic ? (brand?.nameArPrimary || t("navbar.brand_vel")) : (brand?.namePrimary || t("navbar.brand_vel"));
   const brandSecond = isArabic ? (brand?.nameArAccent || t("navbar.brand_trix")) : (brand?.nameAccent || t("navbar.brand_trix"));
@@ -402,15 +402,6 @@ function Navbar({
                       <i className="bi bi-speedometer2"></i>
                       {t("navbar.admin_panel")}
                     </button>
-                    <a
-                      className="dropdown-item"
-                      href="/admin/"
-                      role="menuitem"
-                      onClick={() => setShowUserMenu(false)}
-                    >
-                      <i className="bi bi-phone"></i>
-                      {t("navbar.standalone_admin")}
-                    </a>
                   </>
                 )}
                 <hr className="dropdown-divider" />
