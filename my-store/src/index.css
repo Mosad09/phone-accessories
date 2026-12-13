@@ -5863,3 +5863,120 @@ button,
 .btn-link.text-danger:hover {
   transform: scale(1.06);
 }
+
+/* === Unified Dropdown Notifications Polish === */
+.notif-drawer-box {
+  margin: 4px 10px 8px;
+  padding: 10px;
+  border-radius: 12px;
+  background: rgba(20, 184, 166, 0.06);
+  border: 1px solid rgba(20, 184, 166, 0.18);
+}
+
+.notif-empty-state {
+  text-align: center;
+  padding: 12px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.notif-empty-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(20, 184, 166, 0.14);
+  color: #14b8a6;
+  font-size: 1rem;
+}
+
+.notif-card {
+  width: 100%;
+  text-align: start;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  background: transparent;
+  color: inherit;
+  transition: background-color 0.16s ease, border-color 0.16s ease;
+}
+
+.notif-card.unread {
+  background: rgba(20, 184, 166, 0.1);
+  border-color: rgba(20, 184, 166, 0.45);
+}
+
+.notif-card:hover {
+  background: rgba(20, 184, 166, 0.15);
+  border-color: rgba(20, 184, 166, 0.6);
+}
+
+.notif-unread-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #14b8a6;
+  flex-shrink: 0;
+}
+
+/* === Real-Time Order Status Toast === */
+.live-order-toast {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  z-index: 1100;
+  width: min(360px, calc(100vw - 24px));
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--card-bg, #0f172a);
+  color: var(--text-main, #f8fafc);
+  border: 1px solid rgba(20, 184, 166, 0.5);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  cursor: pointer;
+  animation: liveToastIn 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+[dir="rtl"] .live-order-toast {
+  right: auto;
+  left: 24px;
+}
+
+.live-order-toast-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: rgba(20, 184, 166, 0.16);
+  color: #14b8a6;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-size: 1.1rem;
+}
+
+@media (max-width: 991.98px) {
+  .live-order-toast {
+    bottom: 84px;
+    right: 12px;
+    left: 12px;
+    width: auto;
+  }
+}
+
+@keyframes liveToastIn {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}

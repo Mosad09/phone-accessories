@@ -43,8 +43,11 @@ function Navbar({
   const userDropdownRef = useRef(null);
   const userMenuButtonRef = useRef(null);
   const userMenuRef = useRef(null);
+  const seenNotifIdsRef = useRef(null);
+  const toastTimerRef = useRef(null);
   const [showUserMenu, setShowUserMenu] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
+  const [liveToast, setLiveToast] = useState(null);
   const [userMenuPosition, setUserMenuPosition] = useState({ top: 0, left: 12 });
 
   const isArabic = i18n.language === "ar";
@@ -76,6 +79,45 @@ function Navbar({
     if (activeRoute === route) classes.push("active-route");
     return classes.join(" ");
   };
+
+  // Reset seen notifications when user signs in/out
+  useEffect(() => {
+    seenNotifIdsRef.current = null;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setLiveToast(null);
+  }, [user?.uid]);
+
+  // Trigger real-time Toast only for brand-new unread notifications
+  useEffect(() => {
+    if (!user) return;
+    if (seenNotifIdsRef.current === null) {
+      seenNotifIdsRef.current = new Set(notifications.map((n) => n.id));
+      return;
+    }
+
+    const newestUnread = notifications.find(
+      (n) => !n.read && n.id && !seenNotifIdsRef.current.has(n.id)
+    );
+
+    notifications.forEach((n) => {
+      if (n.id) seenNotifIdsRef.current.add(n.id);
+    });
+
+    if (newestUnread) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setLiveToast(newestUnread);
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+      toastTimerRef.current = setTimeout(() => {
+        setLiveToast(null);
+      }, 6000);
+    }
+  }, [notifications, user]);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    };
+  }, []);
 
   const updateUserMenuPosition = useCallback(() => {
     const button = userMenuButtonRef.current;
@@ -342,7 +384,7 @@ function Navbar({
               style={{
                 top: `${userMenuPosition.top}px`,
                 left: `${userMenuPosition.left}px`,
-                minWidth: "250px",
+                minWidth: "260px",
                 maxWidth: "calc(100vw - 24px)",
                 maxHeight: "calc(100vh - 96px)",
                 overflowY: "auto",
@@ -441,28 +483,56 @@ function Navbar({
               </button>
 
               {showNotifications && (
-                <div className="px-3 py-2 border-top border-bottom small">
+                <div className="notif-drawer-box small">
                   {!user ? (
-                    <div className="text-muted-custom py-1">{t("notifications.sign_in_prompt")}</div>
+                    <div className="notif-empty-state">
+                      <span className="notif-empty-icon">
+                        <i className="bi bi-bell-fill"></i>
+                      </span>
+                      <div className="text-muted-custom">{t("notifications.sign_in_prompt")}</div>
+                      <button
+                        type="button"
+                        className="btn btn-sm btn-outline-primary-custom rounded-pill px-3 mt-1"
+                        onClick={() => {
+                          setShowUserMenu(false);
+                          loginWithGoogle();
+                        }}
+                      >
+                        <i className="bi bi-google me-1"></i>
+                        {t("navbar.sign_in")}
+                      </button>
+                    </div>
                   ) : notifications.length === 0 ? (
-                    <div className="text-muted-custom py-1">{t("notifications.empty")}</div>
+                    <div className="notif-empty-state">
+                      <span className="notif-empty-icon">
+                        <i className="bi bi-check2-circle"></i>
+                      </span>
+                      <div className="text-muted-custom">{t("notifications.empty")}</div>
+                    </div>
                   ) : (
                     <>
-                      {notificationCount > 0 && onMarkAllNotificationsRead && (
-                        <button
-                          type="button"
-                          className="btn btn-link btn-sm p-0 mb-2 text-primary-custom text-decoration-none fw-semibold"
-                          onClick={() => onMarkAllNotificationsRead()}
-                        >
-                          {t("notifications.mark_all_read")}
-                        </button>
-                      )}
+                      <div className="d-flex justify-content-between align-items-center mb-2">
+                        <span className="fw-semibold text-muted-custom" style={{ fontSize: "0.75rem" }}>
+                          {t("notifications.title")} ({notifications.length})
+                        </span>
+                        {notificationCount > 0 && onMarkAllNotificationsRead && (
+                          <button
+                            type="button"
+                            className="btn btn-link btn-sm p-0 text-primary-custom text-decoration-none fw-semibold"
+                            style={{ fontSize: "0.75rem" }}
+                            onClick={() => onMarkAllNotificationsRead()}
+                          >
+                            {t("notifications.mark_all_read")}
+                          </button>
+                        )}
+                      </div>
+
                       <div className="d-flex flex-column gap-2">
                         {notifications.slice(0, 4).map((notif) => (
                           <button
                             key={notif.id}
                             type="button"
-                            className={`btn btn-sm text-start p-2 rounded-3 border ${!notif.read ? "border-primary" : "border-secondary-subtle"}`}
+                            className={`notif-card ${!notif.read ? "unread" : ""}`}
                             onClick={() => {
                               if (!notif.read && onMarkNotificationRead) {
                                 onMarkNotificationRead(notif.id);
@@ -472,11 +542,29 @@ function Navbar({
                               navigate("orders");
                             }}
                           >
-                            <div className="fw-semibold">{notif.title}</div>
-                            <div className="text-muted-custom small">{notif.message}</div>
+                            <div className="d-flex align-items-center justify-content-between gap-2 mb-1">
+                              <span className="fw-semibold text-truncate">{notif.title}</span>
+                              {!notif.read && <span className="notif-unread-dot" aria-hidden="true"></span>}
+                            </div>
+                            <div className="text-muted-custom" style={{ fontSize: "0.78rem" }}>
+                              {notif.message}
+                            </div>
                           </button>
                         ))}
                       </div>
+
+                      <button
+                        type="button"
+                        className="btn btn-link btn-sm w-100 text-primary-custom text-decoration-none fw-semibold mt-2 pt-2 border-top"
+                        onClick={() => {
+                          setShowUserMenu(false);
+                          setShowNotifications(false);
+                          navigate("orders");
+                        }}
+                      >
+                        {t("notifications.view_orders")}
+                        <i className="bi bi-arrow-right ms-1 rtl-flip"></i>
+                      </button>
                     </>
                   )}
                 </div>
@@ -635,60 +723,98 @@ function Navbar({
   );
 
   return (
-    <nav className="navbar navbar-custom py-3" aria-label="Primary navigation">
-      <div className="container navbar-shell">
-        <div className="navbar-header-row">
-          <a
-            className="navbar-brand d-flex align-items-center fw-bold fs-4"
-            href="/"
-            onClick={(e) => {
-              e.preventDefault();
-              navigate("home");
-            }}
-          >
-            <span className="me-2 d-inline-flex align-items-center">
-              <BrandLogo type={brand?.logoType} customUrl={brand?.logoUrl} size={34} />
-            </span>
-            <span className="navbar-brand-name">
-              {brandFirst}
-              <span className="text-primary-custom">{brandSecond}</span>
-            </span>
-          </a>
+    <>
+      <nav className="navbar navbar-custom py-3" aria-label="Primary navigation">
+        <div className="container navbar-shell">
+          <div className="navbar-header-row">
+            <a
+              className="navbar-brand d-flex align-items-center fw-bold fs-4"
+              href="/"
+              onClick={(e) => {
+                e.preventDefault();
+                navigate("home");
+              }}
+            >
+              <span className="me-2 d-inline-flex align-items-center">
+                <BrandLogo type={brand?.logoType} customUrl={brand?.logoUrl} size={34} />
+              </span>
+              <span className="navbar-brand-name">
+                {brandFirst}
+                <span className="text-primary-custom">{brandSecond}</span>
+              </span>
+            </a>
 
-          <div className="navbar-header-actions">
-            {isMobile && activeRoute === "home" && (
+            <div className="navbar-header-actions">
+              {isMobile && activeRoute === "home" && (
+                <button
+                  type="button"
+                  className="cart-btn-nav"
+                  onClick={onToggleFilters}
+                  aria-label={t("navbar.filters")}
+                  title={t("navbar.filters")}
+                >
+                  <i className="bi bi-funnel fs-5" aria-hidden="true"></i>
+                </button>
+              )}
+
               <button
                 type="button"
                 className="cart-btn-nav"
-                onClick={onToggleFilters}
-                aria-label={t("navbar.filters")}
-                title={t("navbar.filters")}
+                onClick={() => navigate("cart")}
+                aria-label={`${t("navbar.cart")} (${cartCount})`}
               >
-                <i className="bi bi-funnel fs-5" aria-hidden="true"></i>
+                <i className="bi bi-bag fs-5" aria-hidden="true"></i>
+                {cartCount > 0 && (
+                  <span className={`cart-badge ${cartPulse ? "pulse-anim" : ""}`}>{cartCount}</span>
+                )}
               </button>
-            )}
 
-            <button
-              type="button"
-              className="cart-btn-nav"
-              onClick={() => navigate("cart")}
-              aria-label={`${t("navbar.cart")} (${cartCount})`}
-            >
-              <i className="bi bi-bag fs-5" aria-hidden="true"></i>
-              {cartCount > 0 && (
-                <span className={`cart-badge ${cartPulse ? "pulse-anim" : ""}`}>{cartCount}</span>
-              )}
-            </button>
+              {renderUnifiedMenu()}
+            </div>
+          </div>
 
-            {renderUnifiedMenu()}
+          <div className="search-wrapper navbar-search navbar-search-row" ref={wrapperRef}>
+            {renderSearchField()}
           </div>
         </div>
+      </nav>
 
-        <div className="search-wrapper navbar-search navbar-search-row" ref={wrapperRef}>
-          {renderSearchField()}
-        </div>
-      </div>
-    </nav>
+      {liveToast &&
+        createPortal(
+          <div
+            className="live-order-toast"
+            role="status"
+            aria-live="polite"
+            onClick={() => {
+              if (!liveToast.read && onMarkNotificationRead) {
+                onMarkNotificationRead(liveToast.id);
+              }
+              setLiveToast(null);
+              navigate("orders");
+            }}
+          >
+            <span className="live-order-toast-icon" aria-hidden="true">
+              <i className="bi bi-bell-fill"></i>
+            </span>
+            <div className="flex-grow-1 min-w-0">
+              <div className="fw-bold small text-truncate">{liveToast.title}</div>
+              <div className="text-muted-custom small">{liveToast.message}</div>
+            </div>
+            <button
+              type="button"
+              className="btn btn-link btn-sm p-0 text-muted-custom"
+              aria-label={t("common.close")}
+              onClick={(e) => {
+                e.stopPropagation();
+                setLiveToast(null);
+              }}
+            >
+              <i className="bi bi-x-lg"></i>
+            </button>
+          </div>,
+          document.body
+        )}
+    </>
   );
 }
 
