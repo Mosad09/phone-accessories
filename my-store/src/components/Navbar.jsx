@@ -43,22 +43,35 @@ function Navbar({
   const userDropdownRef = useRef(null);
   const userMenuButtonRef = useRef(null);
   const userMenuRef = useRef(null);
-  const notifDropdownRef = useRef(null);
   const [showUserMenu, setShowUserMenu] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
   const [userMenuPosition, setUserMenuPosition] = useState({ top: 0, left: 12 });
+
+  const isArabic = i18n.language === "ar";
+  const languageLabel = isArabic ? "English" : "عربي";
+  const brandFirst = isArabic
+    ? brand?.nameArPrimary || t("navbar.brand_vel")
+    : brand?.namePrimary || t("navbar.brand_vel");
+  const brandSecond = isArabic
+    ? brand?.nameArAccent || t("navbar.brand_trix")
+    : brand?.nameAccent || t("navbar.brand_trix");
+
+  const searchPlaceholder = isMobile
+    ? t("navbar.search_placeholder").replace(/\s*\([^)]*\/\)/i, "").trim()
+    : t("navbar.search_placeholder");
 
   const activeRoute = (() => {
     const normalizedPath = (pathname || "/").split(/[?#]/)[0].replace(/\/+$/g, "") || "/";
     if (normalizedPath === "/" || normalizedPath === "/home") return "home";
     if (normalizedPath === "/orders") return "orders";
     if (normalizedPath === "/profile") return "profile";
+    if (normalizedPath === "/wishlist") return "wishlist";
     if (normalizedPath === "/admin" || normalizedPath.startsWith("/admin/")) return "admin";
     return "";
   })();
 
   const getMenuItemClassName = (route, extraClass = "") => {
-    const classes = ["dropdown-item"];
+    const classes = ["dropdown-item", "d-flex", "align-items-center", "justify-content-between"];
     if (extraClass) classes.push(extraClass);
     if (activeRoute === route) classes.push("active-route");
     return classes.join(" ");
@@ -69,8 +82,8 @@ function Navbar({
     if (!button) return;
 
     const rect = button.getBoundingClientRect();
-    const menuWidth = userMenuRef.current?.offsetWidth || 200;
-    const menuHeight = userMenuRef.current?.offsetHeight || 260;
+    const menuWidth = userMenuRef.current?.offsetWidth || 260;
+    const menuHeight = userMenuRef.current?.offsetHeight || 360;
     const visualViewport = window.visualViewport;
     const viewportPadding = 12;
     const viewportLeft = visualViewport?.offsetLeft || 0;
@@ -83,9 +96,7 @@ function Navbar({
     const spaceBelow = viewportBottom - rect.bottom - viewportPadding;
     const spaceAbove = rect.top - viewportTop - viewportPadding;
     const shouldOpenAbove = menuHeight > spaceBelow && spaceAbove > spaceBelow;
-    const preferredTop = shouldOpenAbove
-      ? rect.top - menuHeight - 8
-      : rect.bottom + 8;
+    const preferredTop = shouldOpenAbove ? rect.top - menuHeight - 8 : rect.bottom + 8;
     const minLeft = viewportLeft + viewportPadding;
     const minTop = viewportTop + viewportPadding;
     const safeLeft = Math.min(Math.max(minLeft, preferredLeft), Math.max(minLeft, maxLeft));
@@ -96,15 +107,18 @@ function Navbar({
       left: Math.round(safeLeft),
     };
 
-    setUserMenuPosition((prev) => (
+    setUserMenuPosition((prev) =>
       prev.top === nextPosition.top && prev.left === nextPosition.left ? prev : nextPosition
-    ));
+    );
   }, []);
 
-  const setUserMenuNode = useCallback((node) => {
-    userMenuRef.current = node;
-    if (node) requestAnimationFrame(updateUserMenuPosition);
-  }, [updateUserMenuPosition]);
+  const setUserMenuNode = useCallback(
+    (node) => {
+      userMenuRef.current = node;
+      if (node) requestAnimationFrame(updateUserMenuPosition);
+    },
+    [updateUserMenuPosition]
+  );
 
   useEffect(() => {
     const handleClick = (e) => {
@@ -112,8 +126,6 @@ function Navbar({
       const clickedMenu = userMenuRef.current?.contains(e.target);
       if (!clickedToggle && !clickedMenu) {
         setShowUserMenu(false);
-      }
-      if (notifDropdownRef.current && !notifDropdownRef.current.contains(e.target)) {
         setShowNotifications(false);
       }
     };
@@ -150,10 +162,10 @@ function Navbar({
       window.visualViewport?.removeEventListener("resize", updateUserMenuPosition);
       window.visualViewport?.removeEventListener("scroll", updateUserMenuPosition);
     };
-  }, [showUserMenu, updateUserMenuPosition]);
+  }, [showUserMenu, showNotifications, updateUserMenuPosition]);
 
   useEffect(() => {
-    if (!showUserMenu && !showNotifications) return undefined;
+    if (!showUserMenu) return undefined;
 
     const handleEscape = (event) => {
       if (event.key !== "Escape") return;
@@ -163,7 +175,7 @@ function Navbar({
 
     document.addEventListener("keydown", handleEscape);
     return () => document.removeEventListener("keydown", handleEscape);
-  }, [showUserMenu, showNotifications]);
+  }, [showUserMenu]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -223,15 +235,11 @@ function Navbar({
     switch (e.key) {
       case "ArrowDown":
         e.preventDefault();
-        setActiveIndex((prev) =>
-          prev < suggestions.length - 1 ? prev + 1 : 0
-        );
+        setActiveIndex((prev) => (prev < suggestions.length - 1 ? prev + 1 : 0));
         break;
       case "ArrowUp":
         e.preventDefault();
-        setActiveIndex((prev) =>
-          prev > 0 ? prev - 1 : suggestions.length - 1
-        );
+        setActiveIndex((prev) => (prev > 0 ? prev - 1 : suggestions.length - 1));
         break;
       case "Enter":
         e.preventDefault();
@@ -259,11 +267,6 @@ function Navbar({
     inputRef.current?.focus();
   };
 
-  const focusSearch = () => {
-    inputRef.current?.focus();
-    wrapperRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
-  };
-
   const toggleLanguage = () => {
     i18n.changeLanguage(i18n.language === "ar" ? "en" : "ar");
   };
@@ -271,15 +274,12 @@ function Navbar({
   const handleMenuNav = (e, page) => {
     e.currentTarget.blur();
     setShowUserMenu(false);
+    setShowNotifications(false);
     navigate(page);
   };
 
-  const languageLabel = i18n.language === "ar" ? "EN" : "Ø¹Ø±Ø¨ÙŠ";
-  const isArabic = i18n.language === "ar";
-  const brandFirst = isArabic ? (brand?.nameArPrimary || t("navbar.brand_vel")) : (brand?.namePrimary || t("navbar.brand_vel"));
-  const brandSecond = isArabic ? (brand?.nameArAccent || t("navbar.brand_trix")) : (brand?.nameAccent || t("navbar.brand_trix"));
-
   const handleInstallClick = async () => {
+    setShowUserMenu(false);
     if (canPrompt) {
       await promptInstall();
     } else if (onShowInstallGuide) {
@@ -287,49 +287,22 @@ function Navbar({
     }
   };
 
-  const renderLanguageToggle = (variant = "desktop") => (
-    <button
-      type="button"
-      className={variant === "utility" ? "navbar-utility-pill" : "cart-btn-nav border-0 shadow-none px-2"}
-      onClick={toggleLanguage}
-      aria-label="Switch Language"
-    >
-      <span className="fw-bold navbar-lang-label">{languageLabel}</span>
-    </button>
-  );
-
-  const renderThemeToggle = (variant = "desktop") => (
-    <button
-      type="button"
-      className={
-        variant === "utility"
-          ? "navbar-utility-pill"
-          : "cart-btn-nav theme-toggle-btn border-0 shadow-none"
-      }
-      onClick={toggleTheme}
-      aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
-      aria-pressed={theme === "dark"}
-    >
-      <i className={`bi ${theme === "dark" ? "bi-sun" : "bi-moon"}${variant === "utility" ? "" : " fs-5"}`} aria-hidden="true"></i>
-    </button>
-  );
-
-  const renderAuthControl = () => {
-    if (user) {
-      return (
-        <div className="position-relative" ref={userDropdownRef}>
-          <button
-            type="button"
-            ref={userMenuButtonRef}
-            className="btn btn-outline-primary-custom auth-button d-flex align-items-center gap-2 rounded-pill px-3"
-            aria-label={t("navbar.account_menu")}
-            aria-haspopup="menu"
-            aria-expanded={showUserMenu}
-            onClick={() => {
-              updateUserMenuPosition();
-              setShowUserMenu(!showUserMenu);
-            }}
-          >
+  const renderUnifiedMenu = () => (
+    <div className="position-relative" ref={userDropdownRef}>
+      <button
+        type="button"
+        ref={userMenuButtonRef}
+        className={`btn ${user ? "btn-outline-primary-custom" : "btn-primary-custom"} auth-button d-flex align-items-center gap-2 rounded-pill px-3 position-relative`}
+        aria-label={t("navbar.account_menu")}
+        aria-haspopup="menu"
+        aria-expanded={showUserMenu}
+        onClick={() => {
+          updateUserMenuPosition();
+          setShowUserMenu((prev) => !prev);
+        }}
+      >
+        {user ? (
+          <>
             {user.photoURL ? (
               <img src={user.photoURL} alt="User" width="24" height="24" className="rounded-circle" />
             ) : (
@@ -342,42 +315,98 @@ function Navbar({
                 Admin
               </span>
             )}
-          </button>
+          </>
+        ) : (
+          <>
+            <i className="bi bi-list fs-5" aria-hidden="true"></i>
+            <span className="d-none d-md-inline">{isArabic ? "القائمة" : "Menu"}</span>
+          </>
+        )}
 
-          {showUserMenu && createPortal(
-            <div className="navbar-user-menu-layer">
-              <div
-                ref={setUserMenuNode}
-                className="navbar-user-menu"
-                role="menu"
-                aria-label={t("navbar.account_menu")}
-                style={{
-                  top: `${userMenuPosition.top}px`,
-                  left: `${userMenuPosition.left}px`,
-                }}
+        {notificationCount > 0 && (
+          <span
+            className="position-absolute top-0 start-100 translate-middle p-1 bg-danger border border-light rounded-circle"
+            aria-hidden="true"
+          ></span>
+        )}
+      </button>
+
+      {showUserMenu &&
+        createPortal(
+          <div className="navbar-user-menu-layer">
+            <div
+              ref={setUserMenuNode}
+              className="navbar-user-menu"
+              role="menu"
+              aria-label={t("navbar.account_menu")}
+              style={{
+                top: `${userMenuPosition.top}px`,
+                left: `${userMenuPosition.left}px`,
+                minWidth: "250px",
+                maxWidth: "calc(100vw - 24px)",
+                maxHeight: "calc(100vh - 96px)",
+                overflowY: "auto",
+              }}
+            >
+              {!user && (
+                <div className="px-3 py-2">
+                  <button
+                    type="button"
+                    className="btn btn-primary-custom w-100 rounded-pill d-flex align-items-center justify-content-center gap-2 fw-semibold"
+                    onClick={() => {
+                      setShowUserMenu(false);
+                      loginWithGoogle();
+                    }}
+                  >
+                    <i className="bi bi-google" aria-hidden="true"></i>
+                    <span>{t("navbar.sign_in")}</span>
+                  </button>
+                </div>
+              )}
+
+              <button
+                type="button"
+                className={getMenuItemClassName("home")}
+                role="menuitem"
+                aria-current={activeRoute === "home" ? "page" : undefined}
+                onClick={(e) => handleMenuNav(e, "home")}
               >
-                <button
-                  type="button"
-                  className={getMenuItemClassName("home")}
-                  role="menuitem"
-                  aria-current={activeRoute === "home" ? "page" : undefined}
-                  onClick={(e) => handleMenuNav(e, "home")}
-                >
+                <span className="d-flex align-items-center gap-2">
                   <i className="bi bi-house"></i>
                   {t("navbar.home")}
-                </button>
+                </span>
+              </button>
 
-                <button
-                  type="button"
-                  className={getMenuItemClassName("orders")}
-                  role="menuitem"
-                  aria-current={activeRoute === "orders" ? "page" : undefined}
-                  onClick={(e) => handleMenuNav(e, "orders")}
-                >
+              <button
+                type="button"
+                className={getMenuItemClassName("orders")}
+                role="menuitem"
+                aria-current={activeRoute === "orders" ? "page" : undefined}
+                onClick={(e) => handleMenuNav(e, "orders")}
+              >
+                <span className="d-flex align-items-center gap-2">
                   <i className="bi bi-box-seam"></i>
                   {t("navbar.my_orders")}
-                </button>
+                </span>
+              </button>
 
+              <button
+                type="button"
+                className={getMenuItemClassName("wishlist")}
+                role="menuitem"
+                aria-current={activeRoute === "wishlist" ? "page" : undefined}
+                onClick={(e) => handleMenuNav(e, "wishlist")}
+              >
+                <span className="d-flex align-items-center gap-2">
+                  <i className="bi bi-heart"></i>
+                  {t("navbar.wishlist")}
+                </span>
+                {wishlistCount > 0 && (
+                  <span className="badge bg-danger rounded-pill">{wishlistCount}</span>
+                )}
+              </button>
+
+              {user && (
                 <button
                   type="button"
                   className={getMenuItemClassName("profile")}
@@ -385,60 +414,158 @@ function Navbar({
                   aria-current={activeRoute === "profile" ? "page" : undefined}
                   onClick={(e) => handleMenuNav(e, "profile")}
                 >
-                  <i className="bi bi-person"></i>
-                  {t("navbar.profile")}
+                  <span className="d-flex align-items-center gap-2">
+                    <i className="bi bi-person"></i>
+                    {t("navbar.profile")}
+                  </span>
                 </button>
+              )}
 
-                {isAdmin && (
-                  <>
-                    <hr className="dropdown-divider" />
-                    <button
-                      type="button"
-                      className={getMenuItemClassName("admin", "admin-item")}
-                      role="menuitem"
-                      aria-current={activeRoute === "admin" ? "page" : undefined}
-                      onClick={(e) => handleMenuNav(e, "admin")}
-                    >
+              <button
+                type="button"
+                className="dropdown-item d-flex align-items-center justify-content-between"
+                role="menuitem"
+                aria-expanded={showNotifications}
+                onClick={() => setShowNotifications((prev) => !prev)}
+              >
+                <span className="d-flex align-items-center gap-2">
+                  <i className="bi bi-bell"></i>
+                  {t("notifications.title")}
+                </span>
+                <span className="d-flex align-items-center gap-1">
+                  {notificationCount > 0 && (
+                    <span className="badge bg-primary-custom rounded-pill">{notificationCount}</span>
+                  )}
+                  <i className={`bi bi-chevron-${showNotifications ? "up" : "down"} small`}></i>
+                </span>
+              </button>
+
+              {showNotifications && (
+                <div className="px-3 py-2 border-top border-bottom small">
+                  {!user ? (
+                    <div className="text-muted-custom py-1">{t("notifications.sign_in_prompt")}</div>
+                  ) : notifications.length === 0 ? (
+                    <div className="text-muted-custom py-1">{t("notifications.empty")}</div>
+                  ) : (
+                    <>
+                      {notificationCount > 0 && onMarkAllNotificationsRead && (
+                        <button
+                          type="button"
+                          className="btn btn-link btn-sm p-0 mb-2 text-primary-custom text-decoration-none fw-semibold"
+                          onClick={() => onMarkAllNotificationsRead()}
+                        >
+                          {t("notifications.mark_all_read")}
+                        </button>
+                      )}
+                      <div className="d-flex flex-column gap-2">
+                        {notifications.slice(0, 4).map((notif) => (
+                          <button
+                            key={notif.id}
+                            type="button"
+                            className={`btn btn-sm text-start p-2 rounded-3 border ${!notif.read ? "border-primary" : "border-secondary-subtle"}`}
+                            onClick={() => {
+                              if (!notif.read && onMarkNotificationRead) {
+                                onMarkNotificationRead(notif.id);
+                              }
+                              setShowUserMenu(false);
+                              setShowNotifications(false);
+                              navigate("orders");
+                            }}
+                          >
+                            <div className="fw-semibold">{notif.title}</div>
+                            <div className="text-muted-custom small">{notif.message}</div>
+                          </button>
+                        ))}
+                      </div>
+                    </>
+                  )}
+                </div>
+              )}
+
+              {isAdmin && (
+                <>
+                  <hr className="dropdown-divider" />
+                  <button
+                    type="button"
+                    className={getMenuItemClassName("admin", "admin-item")}
+                    role="menuitem"
+                    aria-current={activeRoute === "admin" ? "page" : undefined}
+                    onClick={(e) => handleMenuNav(e, "admin")}
+                  >
+                    <span className="d-flex align-items-center gap-2">
                       <i className="bi bi-speedometer2"></i>
                       {t("navbar.admin_panel")}
-                    </button>
-                  </>
-                )}
-                <hr className="dropdown-divider" />
+                    </span>
+                  </button>
+                </>
+              )}
+
+              <hr className="dropdown-divider" />
+
+              <button
+                type="button"
+                className="dropdown-item d-flex align-items-center justify-content-between"
+                role="menuitem"
+                onClick={toggleTheme}
+              >
+                <span className="d-flex align-items-center gap-2">
+                  <i className={`bi ${theme === "dark" ? "bi-sun" : "bi-moon"}`}></i>
+                  {theme === "dark"
+                    ? isArabic ? "الوضع النهاري" : "Light Mode"
+                    : isArabic ? "الوضع الليلي" : "Dark Mode"}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                className="dropdown-item d-flex align-items-center justify-content-between"
+                role="menuitem"
+                onClick={toggleLanguage}
+              >
+                <span className="d-flex align-items-center gap-2">
+                  <i className="bi bi-translate"></i>
+                  {isArabic ? "اللغة" : "Language"}
+                </span>
+                <span className="fw-bold small text-primary-custom">{languageLabel}</span>
+              </button>
+
+              {!isInstalled && (canPrompt || isIos) && (
                 <button
                   type="button"
-                  className="dropdown-item logout-item"
+                  className="dropdown-item d-flex align-items-center gap-2"
                   role="menuitem"
-                  onClick={(e) => {
-                    e.currentTarget.blur();
-                    setShowUserMenu(false);
-                    logout();
-                    navigate("home");
-                  }}
+                  onClick={handleInstallClick}
                 >
-                  <i className="bi bi-box-arrow-right"></i>
-                  {t("navbar.logout")}
+                  <i className="bi bi-phone"></i>
+                  <span>{t("footer.install_app")}</span>
                 </button>
-              </div>
-            </div>,
-            document.body
-          )}
-        </div>
-      );
-    }
+              )}
 
-    return (
-      <button
-        type="button"
-        className="btn btn-primary-custom auth-button rounded-pill px-4 d-flex align-items-center gap-2"
-        onClick={loginWithGoogle}
-        aria-label={t("navbar.sign_in")}
-      >
-        <i className="bi bi-google" aria-hidden="true"></i>
-        <span className="d-none d-md-inline">{t("navbar.sign_in")}</span>
-      </button>
-    );
-  };
+              {user && (
+                <>
+                  <hr className="dropdown-divider" />
+                  <button
+                    type="button"
+                    className="dropdown-item logout-item d-flex align-items-center gap-2"
+                    role="menuitem"
+                    onClick={(e) => {
+                      e.currentTarget.blur();
+                      setShowUserMenu(false);
+                      logout();
+                      navigate("home");
+                    }}
+                  >
+                    <i className="bi bi-box-arrow-right"></i>
+                    {t("navbar.logout")}
+                  </button>
+                </>
+              )}
+            </div>
+          </div>,
+          document.body
+        )}
+    </div>
+  );
 
   const renderSearchField = () => (
     <>
@@ -447,8 +574,8 @@ function Navbar({
         ref={inputRef}
         type="search"
         className="search-input search-input-enhanced"
-        placeholder={t("navbar.search_placeholder")}
-        aria-label={t("navbar.search_placeholder")}
+        placeholder={searchPlaceholder}
+        aria-label={searchPlaceholder}
         aria-expanded={showSuggestions}
         aria-controls="product-search-suggestions"
         autoComplete="off"
@@ -460,7 +587,12 @@ function Navbar({
         onKeyDown={handleKeyDown}
       />
       {inputValue && (
-        <button type="button" className="search-clear-btn" onClick={clearSearch} aria-label={t("navbar.clear_search")}>
+        <button
+          type="button"
+          className="search-clear-btn"
+          onClick={clearSearch}
+          aria-label={t("navbar.clear_search")}
+        >
           <i className="bi bi-x" aria-hidden="true"></i>
         </button>
       )}
@@ -478,18 +610,12 @@ function Navbar({
               onMouseEnter={() => setActiveIndex(idx)}
             >
               {item.product.image && (
-                <img
-                  src={item.product.image}
-                  alt=""
-                  className="suggestion-img"
-                />
+                <img src={item.product.image} alt="" className="suggestion-img" />
               )}
               <div className="suggestion-info">
                 <span className="suggestion-name">
                   {item.highlightedName.before}
-                  <strong className="suggestion-match">
-                    {item.highlightedName.match}
-                  </strong>
+                  <strong className="suggestion-match">{item.highlightedName.match}</strong>
                   {item.highlightedName.after}
                 </span>
                 {getLocalizedField(item.product, "category") && (
@@ -530,119 +656,17 @@ function Navbar({
           </a>
 
           <div className="navbar-header-actions">
-            {!isInstalled && (canPrompt || isIos) && !isMobile && (
+            {isMobile && activeRoute === "home" && (
               <button
                 type="button"
-                className="btn btn-sm btn-outline-primary-custom rounded-pill px-3 d-none d-lg-inline-flex align-items-center gap-1"
-                onClick={handleInstallClick}
-                title={t("footer.install_app")}
+                className="cart-btn-nav"
+                onClick={onToggleFilters}
+                aria-label={t("navbar.filters")}
+                title={t("navbar.filters")}
               >
-                <i className="bi bi-phone"></i>
-                <span>{t("footer.install_app")}</span>
+                <i className="bi bi-funnel fs-5" aria-hidden="true"></i>
               </button>
             )}
-            <button
-              type="button"
-              className="cart-btn-nav navbar-search-jump"
-              onClick={focusSearch}
-              aria-label={t("navbar.focus_search")}
-            >
-              <i className="bi bi-search fs-5" aria-hidden="true"></i>
-            </button>
-
-            <div className="navbar-utility-desktop">
-              {renderLanguageToggle("desktop")}
-              {renderThemeToggle("desktop")}
-            </div>
-
-            <button
-              type="button"
-              className="cart-btn-nav"
-              onClick={() => navigate("wishlist")}
-              aria-label={`${t("navbar.wishlist")} (${wishlistCount})`}
-            >
-              <i className="bi bi-heart fs-5" aria-hidden="true"></i>
-              {wishlistCount > 0 && (
-                <span className="cart-badge bg-danger">{wishlistCount}</span>
-              )}
-            </button>
-
-            <div className="position-relative" ref={notifDropdownRef}>
-              <button
-                type="button"
-                className="cart-btn-nav notification-bell-btn"
-                onClick={() => setShowNotifications((prev) => !prev)}
-                aria-label={t("notifications.open")}
-                aria-expanded={showNotifications}
-              >
-                <i className="bi bi-bell fs-5" aria-hidden="true"></i>
-                {notificationCount > 0 && (
-                  <span className="cart-badge notification-badge">{notificationCount}</span>
-                )}
-              </button>
-
-              {showNotifications && (
-                <div className="notification-popover" role="dialog" aria-label={t("notifications.title")}>
-                  <div className="notification-popover-header">
-                    <span className="fw-bold">{t("notifications.title")}</span>
-                    {notificationCount > 0 && onMarkAllNotificationsRead && (
-                      <button
-                        type="button"
-                        className="btn btn-link btn-sm p-0 text-primary-custom text-decoration-none fw-semibold"
-                        onClick={() => onMarkAllNotificationsRead()}
-                      >
-                        {t("notifications.mark_all_read")}
-                      </button>
-                    )}
-                  </div>
-                  <div className="notification-popover-body">
-                    {!user ? (
-                      <div className="notification-empty">
-                        <i className="bi bi-person-lock fs-4 d-block mb-1"></i>
-                        <span>{t("notifications.sign_in_prompt")}</span>
-                      </div>
-                    ) : notifications.length === 0 ? (
-                      <div className="notification-empty">
-                        <i className="bi bi-bell-slash fs-4 d-block mb-1"></i>
-                        <span>{t("notifications.empty")}</span>
-                      </div>
-                    ) : (
-                      notifications.slice(0, 6).map((notif) => (
-                        <button
-                          key={notif.id}
-                          type="button"
-                          className={`notification-item ${!notif.read ? "unread" : ""}`}
-                          onClick={() => {
-                            if (!notif.read && onMarkNotificationRead) {
-                              onMarkNotificationRead(notif.id);
-                            }
-                            setShowNotifications(false);
-                            navigate("orders");
-                          }}
-                        >
-                          <div className="notification-item-top">
-                            <strong className="small">{notif.title}</strong>
-                            {!notif.read && <span className="notification-unread-dot"></span>}
-                          </div>
-                          <div className="text-muted-custom small">{notif.message}</div>
-                        </button>
-                      ))
-                    )}
-                  </div>
-                  <button
-                    type="button"
-                    className="notification-popover-footer"
-                    onClick={() => {
-                      setShowNotifications(false);
-                      navigate("orders");
-                    }}
-                  >
-                    {t("notifications.view_orders")}
-                    <i className="bi bi-arrow-right ms-1 rtl-flip"></i>
-                  </button>
-                </div>
-              )}
-            </div>
 
             <button
               type="button"
@@ -656,38 +680,9 @@ function Navbar({
               )}
             </button>
 
-            {renderAuthControl()}
+            {renderUnifiedMenu()}
           </div>
         </div>
-
-        {isMobile && (
-          <div className="navbar-utility-bar">
-            {activeRoute === "home" && (
-              <button
-                type="button"
-                className="navbar-utility-pill"
-                onClick={onToggleFilters}
-                aria-label={t("navbar.filters")}
-              >
-                <i className="bi bi-funnel" aria-hidden="true"></i>
-                <span className="navbar-utility-pill-text">{t("navbar.filters")}</span>
-              </button>
-            )}
-            {renderLanguageToggle("utility")}
-            {renderThemeToggle("utility")}
-            {!isInstalled && (canPrompt || isIos) && (
-              <button
-                type="button"
-                className="navbar-utility-pill"
-                onClick={handleInstallClick}
-                aria-label={t("footer.install_app")}
-              >
-                <i className="bi bi-phone" aria-hidden="true"></i>
-                <span className="navbar-utility-pill-text">{t("footer.install_app_short")}</span>
-              </button>
-            )}
-          </div>
-        )}
 
         <div className="search-wrapper navbar-search navbar-search-row" ref={wrapperRef}>
           {renderSearchField()}
