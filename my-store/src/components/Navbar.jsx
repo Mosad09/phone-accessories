@@ -336,6 +336,12 @@ function Navbar({
               <i className="bi bi-person-circle fs-5"></i>
             )}
             <span className="d-none d-md-inline">{dbUser?.name || user.displayName || "User"}</span>
+            {isAdmin && (
+              <span className="admin-access-badge d-none d-lg-inline-flex">
+                <i className="bi bi-shield-check"></i>
+                Admin
+              </span>
+            )}
           </button>
 
           {showUserMenu && createPortal(

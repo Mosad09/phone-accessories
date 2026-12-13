@@ -5546,3 +5546,80 @@ body.dark-mode .admin-tab-idle:hover {
     color: var(--primary-color, #0d9488);
   }
 }
+
+/* === Phase 3: Refined Buttons, Color Hierarchy & Admin Access Polish === */
+:root {
+  --surface-elevated: #ffffff;
+  --surface-subtle: #f8fafc;
+  --border-subtle: rgba(15, 23, 42, 0.09);
+  --shadow-card-sm: 0 2px 10px rgba(15, 23, 42, 0.04);
+  --shadow-btn-primary: 0 6px 18px rgba(13, 148, 136, 0.22);
+}
+
+[data-theme="dark"],
+.dark-mode {
+  --surface-elevated: #161d24;
+  --surface-subtle: #11161b;
+  --border-subtle: rgba(255, 255, 255, 0.09);
+  --shadow-card-sm: 0 4px 16px rgba(0, 0, 0, 0.28);
+  --shadow-btn-primary: 0 6px 20px rgba(20, 184, 166, 0.25);
+}
+
+.btn-primary-custom {
+  border-radius: 12px;
+  font-weight: 700;
+  letter-spacing: 0;
+  box-shadow: var(--shadow-btn-primary);
+  transition: transform 0.16s ease, box-shadow 0.2s ease, filter 0.18s ease;
+}
+
+.btn-primary-custom:hover:not(:disabled) {
+  transform: translateY(-1px);
+  filter: brightness(1.04);
+}
+
+.btn-primary-custom:active:not(:disabled) {
+  transform: translateY(0) scale(0.98);
+}
+
+.btn-outline-custom,
+.btn-outline-primary-custom {
+  border-radius: 12px;
+  font-weight: 600;
+  transition: background-color 0.18s ease, border-color 0.18s ease, transform 0.15s ease;
+}
+
+.btn-outline-custom:hover:not(:disabled),
+.btn-outline-primary-custom:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.admin-access-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  background: rgba(13, 148, 136, 0.12);
+  color: var(--primary-color, #0d9488);
+  border: 1px solid rgba(13, 148, 136, 0.28);
+}
+
+@media print {
+  .mobile-bottom-nav,
+  .sticky-atc-bar,
+  .navbar,
+  .announcement-bar,
+  .footer-section,
+  .no-print {
+    display: none !important;
+  }
+
+  body {
+    padding-bottom: 0 !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+}
