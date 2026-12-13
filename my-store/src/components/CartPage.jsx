@@ -43,6 +43,7 @@ function CartPage({
   const getItemName = (item) => toTitleCase(getLocalizedField(item, "name") || item.name || "");
   const totals = calculateCartTotals(cart, couponCode, offerConfig);
   const totalCount = cart.reduce((acc, curr) => acc + Math.max(1, Number(curr.qty) || 1), 0);
+  const shippingProgress = totals.isFreeShipping ? 100 : totals.freeShippingProgress;
 
   const handlePromoSubmit = (e) => {
     e.preventDefault();
@@ -129,12 +130,20 @@ function CartPage({
                           currency: t("navbar.currency"),
                         })}
                   </span>
-                  <span className="small fw-bold text-primary-custom">{totals.freeShippingProgress}%</span>
+                  <span className={`small fw-bold ${totals.isFreeShipping ? "text-success" : "text-primary-custom"}`}>
+                    {shippingProgress}%
+                  </span>
                 </div>
-                <div className="progress cart-shipping-progress" role="progressbar" aria-valuenow={totals.freeShippingProgress} aria-valuemin="0" aria-valuemax="100">
+                <div
+                  className="progress cart-shipping-progress"
+                  role="progressbar"
+                  aria-valuenow={shippingProgress}
+                  aria-valuemin="0"
+                  aria-valuemax="100"
+                >
                   <div
                     className={`progress-bar ${totals.isFreeShipping ? "bg-success" : "bg-primary-custom"}`}
-                    style={{ width: `${totals.freeShippingProgress}%` }}
+                    style={{ width: `${shippingProgress}%` }}
                   ></div>
                 </div>
               </div>
