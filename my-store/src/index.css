@@ -5623,3 +5623,126 @@ body.dark-mode .admin-tab-idle:hover {
     color: #000000 !important;
   }
 }
+
+/* === Phase 4: Card Image Polish, WhatsApp CTA, Device Chips & Free Shipping Bar === */
+.product-card .product-img-wrapper {
+  border-radius: 14px 14px 0 0;
+  overflow: hidden;
+  padding: 12px;
+  aspect-ratio: 1 / 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #f8fafc;
+}
+
+.dark-mode .product-card .product-img-wrapper,
+[data-theme="dark"] .product-card .product-img-wrapper {
+  background: linear-gradient(145deg, #1e293b 0%, #0f172a 100%);
+}
+
+.product-card .product-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: 10px;
+  transition: transform 0.25s ease;
+}
+
+.product-card:hover .product-img {
+  transform: scale(1.05);
+}
+
+.product-card .details-text {
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+@media (max-width: 576px) {
+  .product-card .details-text {
+    display: none;
+  }
+}
+
+/* WhatsApp Quick Order Button */
+.btn-whatsapp-order {
+  background: #25d366;
+  color: #ffffff;
+  border: none;
+  border-radius: 999px;
+  font-weight: 700;
+  transition: transform 0.16s ease, filter 0.18s ease;
+}
+
+.btn-whatsapp-order:hover {
+  background: #20bd5a;
+  color: #ffffff;
+  transform: translateY(-1px);
+}
+
+/* Quick Device / Compatibility Filter Chips */
+.device-filter-strip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 4px 0 10px;
+  scrollbar-width: none;
+}
+
+.device-filter-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.device-chip {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  border: 1px solid var(--border-subtle, rgba(15, 23, 42, 0.12));
+  background: var(--surface-elevated, #ffffff);
+  color: inherit;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.device-chip.active,
+.device-chip:hover {
+  border-color: var(--primary-color, #0d9488);
+  background: rgba(13, 148, 136, 0.12);
+  color: var(--primary-color, #0d9488);
+}
+
+/* Free Shipping Progress Bar */
+.free-shipping-box {
+  padding: 12px 16px;
+  border-radius: 14px;
+  border: 1px solid var(--border-subtle, rgba(15, 23, 42, 0.1));
+  background: var(--surface-subtle, #f8fafc);
+  margin-bottom: 16px;
+}
+
+.free-shipping-track {
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.25);
+  overflow: hidden;
+  margin-top: 8px;
+}
+
+.free-shipping-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #0d9488, #14b8a6);
+  transition: width 0.3s ease;
+}
+
+.free-shipping-fill.is-free {
+  background: linear-gradient(90deg, #16a34a, #22c55e);
+}

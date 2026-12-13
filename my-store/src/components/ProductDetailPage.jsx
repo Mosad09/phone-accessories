@@ -19,6 +19,8 @@ import {
   hasDiscount,
 } from "../utils/pricing";
 
+const WHATSAPP_NUMBER = "201125522130"; // غيّر ده لرقم واتساب المتجر بالصيغة الدولية بدون +
+
 function normalizeProduct(product) {
   if (!product) return null;
   return {
@@ -418,6 +420,15 @@ function ProductDetailContent({
   const localizedCategory = getLocalizedField(product, "category");
   const localizedDescription = getLocalizedField(product, "description") || getLocalizedField(product, "details");
 
+  const handleWhatsAppOrder = () => {
+    const variant = [effectiveColor, effectiveSize].filter(Boolean).join(" - ");
+    const msg =
+      i18n.language === "ar"
+        ? `مرحباً، عايز أطلب المنتج ده من Veltrix:\n*${localizedName}*${variant ? `\nالاختيار: ${variant}` : ""}\nالكمية: ${quantity}\nالسعر: ${formatPrice(currentPrice * quantity, i18n.language)} ${t("navbar.currency")}\nالرابط: ${window.location.href}`
+        : `Hi, I'd like to order from Veltrix:\n*${localizedName}*${variant ? `\nVariant: ${variant}` : ""}\nQty: ${quantity}\nTotal: ${formatPrice(currentPrice * quantity, i18n.language)} ${t("navbar.currency")}\nLink: ${window.location.href}`;
+    window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`, "_blank", "noopener,noreferrer");
+  };
+
   return (
     <div className="container mt-4 mb-5 product-detail-shell">
       {/* Breadcrumb Bar */}
@@ -687,6 +698,16 @@ function ProductDetailContent({
                   </button>
                 </div>
               </div>
+
+              <button
+                type="button"
+                className="btn btn-whatsapp-order w-100 mt-3 py-2 d-flex align-items-center justify-content-center gap-2"
+                onClick={handleWhatsAppOrder}
+                disabled={!inStock}
+              >
+                <i className="bi bi-whatsapp fs-5"></i>
+                {i18n.language === "ar" ? "اطلب سريعاً عبر واتساب" : "Quick Order via WhatsApp"}
+              </button>
             </div>
           </div>
         </div>
