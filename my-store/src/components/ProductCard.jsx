@@ -137,21 +137,6 @@ function ProductCard({
             decoding="async"
             className="product-img img-fluid"
           />
-
-          <div className="product-details-overlay">
-            <div className="overlay-content">
-              <h6 className="overlay-title">{localizedName}</h6>
-              {localizedCategory && (
-                <span className="overlay-category">{localizedCategory}</span>
-              )}
-              {localizedDetails && (
-                <p className="overlay-description">{localizedDetails}</p>
-              )}
-              <span className="overlay-price">
-                {t("navbar.currency")} {formatPrice(effectivePrice, i18n.language)}
-              </span>
-            </div>
-          </div>
         </div>
 
         <div className="product-info p-3">
